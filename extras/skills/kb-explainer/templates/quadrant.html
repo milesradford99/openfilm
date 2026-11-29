@@ -1,10 +1,10 @@
 <!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
 <style>
 .ax { position: absolute; inset: 0; width: 1920px; height: 1080px; }
-.ax path { stroke: rgb(255 255 255 / .4); }
-.al { position: absolute; font-size: 32px; font-weight: 700; color: var(--c-dim); }
-.q { position: absolute; width: 520px; height: 270px; margin: -135px 0 0 -260px; display: flex; align-items: center; justify-content: center; font-size: 44px; font-weight: 900; border-radius: var(--r-card); }
-.q.on { background: rgb(var(--accent-rgb) / .16); border: var(--line) solid var(--c-accent); color: var(--c-accent); }
+.ax path { stroke: var(--c-faint); }
+.al { position: absolute; font: 500 var(--t-small) var(--f-body); color: var(--c-dim); }
+.q { position: absolute; width: 520px; height: 270px; margin: -135px 0 0 -260px; display: flex; align-items: center; justify-content: center; font-size: var(--t-h2); font-weight: 700; border-radius: var(--r-card); }
+.q.on { background: rgb(var(--accent-rgb) / .1); color: var(--c-accent); }
 </style></head>
 <body data-duration="5">
 <!-- 四象限：两根轴画出来，四个格子逐个出现，重点那格（class="on"）亮起。紧急/重要、成本/收益这类二维取舍用它。 -->

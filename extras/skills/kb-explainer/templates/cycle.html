@@ -2,9 +2,9 @@
 <style>
 .ring { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
 .node { position: absolute; width: 0; height: 0; }
-.node i { position: absolute; left: -50px; top: -50px; width: 100px; height: 100px; padding: 23px; font-size: 54px; border-radius: 50%; background: var(--card-bg); border: var(--line) solid var(--c-accent); color: var(--c-accent); }
+.node i { position: absolute; left: -50px; top: -50px; width: 100px; height: 100px; padding: 23px; font-size: 54px; border-radius: 50%; background: rgb(var(--ink-rgb) / .6); border: var(--line) solid var(--c-faint); color: var(--c-text); }
 /* 文字放在节点朝外的一侧，不压弧线 */
-.node span { position: absolute; font-size: 38px; font-weight: 900; white-space: nowrap; }
+.node span { position: absolute; font-size: var(--t-body); font-weight: 500; white-space: nowrap; }
 .node.t span { bottom: 66px; left: 0; translate: -50% 0; }
 .node.b span { top: 66px; left: 0; translate: -50% 0; }
 .node.r span { left: 70px; top: 0; translate: 0 -50%; }

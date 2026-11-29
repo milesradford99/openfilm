@@ -1,16 +1,17 @@
 <!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
 <style>
-.a, .b { top: 300px; width: 640px; height: 440px; padding: 56px; display: flex; flex-direction: column; justify-content: center; }
-.a { left: 240px; } .b { left: 1040px; border-color: var(--c-accent); }
-.a h3, .b h3 { margin: 0; font-size: 34px; font-weight: 700; color: var(--c-dim); }
-.a .big { margin-top: 24px; font-size: 76px; font-weight: 900; width: fit-content; }
-.b .big { margin-top: 24px; font-size: 76px; }
-.vs { position: absolute; left: 920px; top: 490px; width: 80px; text-align: center; font: 700 40px var(--f-mono); color: var(--c-accent-2); }
+.col { position: absolute; top: 340px; width: 720px; }
+.a { left: var(--grid-x); } .b { left: 1040px; }
+.col .kb-label { display: flex; align-items: center; gap: 16px; }
+.b .kb-label::before { content: ""; width: 36px; height: var(--line); background: var(--c-accent); }
+.col .big { margin-top: 28px; font-size: calc(var(--t-big) * var(--display-scale)); width: fit-content; }
+.a .big { color: var(--c-dim); }
+.div { position: absolute; left: 960px; top: 330px; width: var(--line); height: 300px; background: var(--c-faint); transform-origin: top; scale: 1 var(--draw, 0); }
 </style></head>
 <body data-duration="5">
-<!-- 对比卡：左边是旧做法（被划掉），右边是新做法（重点色描边）。每边一个标签、一句大字。 -->
-<div class="kb-card a" data-in="0.2"><h3>以前</h3><div class="big kb-strike" data-strike="2.6">每天八杯水</div></div>
-<div class="vs" data-in="1.0" data-pop>VS</div>
-<div class="kb-card b" data-in="1.4"><h3>现在</h3><div class="big kb-big">渴了再喝</div></div>
+<!-- 对比：左边旧说法（变暗、被划掉），中间一根细线，右边新说法（白字，标签带重点色短线）。不用卡片。 -->
+<div class="col a"><div class="kb-label" data-in="0.1">以前</div><div class="big kb-white kb-strike" data-in="0.25" data-strike="2.4">每天八杯水</div></div>
+<div class="div" data-draw="0.9"></div>
+<div class="col b"><div class="kb-label" data-in="1.2">现在</div><div class="big kb-white" data-in="1.35">渴了<span class="kb-accent">再喝</span></div></div>
 <script type="module">import { mount } from './kb.js'; mount();</script>
 </body></html>

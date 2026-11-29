@@ -2,11 +2,11 @@
 <style>
 .list { position: absolute; left: 300px; right: 300px; top: 230px; }
 .row { display: flex; align-items: center; gap: 30px; height: 112px; }
-.row b { width: 70px; font: 700 48px var(--f-num); color: var(--c-accent-2); text-align: right; }
-.row span { width: 260px; font-size: 42px; font-weight: 900; }
-.track { flex: 1; height: 54px; position: relative; }
-.track i { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--w) * 80%); border-radius: 0 8px 8px 0; background: rgb(var(--accent-rgb) / .35); transform-origin: left; scale: var(--grow, 0) 1; }
-.track em { position: absolute; top: 50%; translate: 0 -50%; left: calc(var(--w) * var(--grow, 0) * 80% + 20px); font: 700 38px var(--f-num); font-style: normal; white-space: nowrap; }
+.row b { width: 70px; font: 500 var(--t-small) var(--f-label); color: var(--c-dim); text-align: right; }
+.row span { width: 260px; font-size: var(--t-body); font-weight: 500; }
+.track { flex: 1; height: 40px; position: relative; }
+.track i { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--w) * 80%); border-radius: 0 2px 2px 0; background: var(--c-faint); transform-origin: left; scale: var(--grow, 0) 1; }
+.track em { position: absolute; top: 50%; translate: 0 -50%; left: calc(var(--w) * var(--grow, 0) * 80% + 20px); font: 500 var(--t-body) var(--f-num); font-style: normal; white-space: nowrap; }
 .row.on b, .row.on em { color: var(--c-accent); }
 .row.on .track i { background: var(--c-accent); }
 </style></head>

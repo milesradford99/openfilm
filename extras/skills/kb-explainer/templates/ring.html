@@ -1,19 +1,21 @@
 <!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
 <style>
-.ring { position: absolute; left: 960px; top: 470px; width: 460px; height: 460px; margin: -230px 0 0 -230px; rotate: -90deg; }
-.ring circle { fill: none; stroke-width: 22; }
-.ring .bg { stroke: rgb(var(--accent-rgb) / .18); }
+.ring { position: absolute; left: var(--grid-x); top: 250px; width: 480px; height: 480px; rotate: -90deg; }
+.ring circle { fill: none; stroke-width: 1.6; }
+.ring .bg { stroke: var(--c-faint); }
 .ring .fg { stroke: var(--c-accent); stroke-linecap: round; }
-.c { position: absolute; left: 960px; top: 470px; translate: -50% -50%; text-align: center; }
-.c .kb-big { font-size: 150px; line-height: 1; }
-.c .kb-big small { font-size: 64px; }
-.c p { margin: 14px 0 0; font-size: 34px; font-weight: 700; color: var(--c-dim); }
+.n { position: absolute; left: var(--grid-x); width: 480px; top: 400px; text-align: center; font-size: calc(140px * var(--display-scale)); line-height: 1; }
+.n small { font: 500 var(--t-h2) var(--f-body); color: var(--c-dim); margin-left: 6px; }
+.t { position: absolute; left: 760px; top: 420px; }
+.t .kb-label { display: block; margin-bottom: 20px; }
+.t b { display: block; font-size: calc(var(--t-h1) * var(--display-scale)); }
 </style></head>
 <body data-duration="4">
-<!-- 环形进度：圆环画到某个比例，中间数字同步滚动。比例 = data-to / 100；环的终点用 style 里的 --to 写同一个比例。
-     说明耗时（计时环）时把单位改成“分钟”，--to 写占一小时的比例。 -->
-<svg class="ring" viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="44" style="stroke-width:5"/>
-  <circle class="fg" cx="50" cy="50" r="44" pathLength="1" style="stroke-width:5;stroke-dasharray:calc(var(--grow,0) * var(--to)) 1;--to:.73" data-grow="0.3" data-dur="1.2"/></svg>
-<div class="c"><div class="kb-big kb-num" data-in="0.2"><span data-count="0.3" data-to="73" data-dur="1.2">0</span><small>%</small></div><p data-in="0.6">的人没读完</p></div>
+<!-- 环形进度：左边细环画到某个比例，数字同步滚动；右边一句话说这个比例是什么。
+     比例 = data-to / 100，环的终点用 style 里的 --to 写同一个比例。说明耗时（计时环）时把单位改成“分钟”，--to 写占一小时的比例。 -->
+<svg class="ring" viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="48"/>
+  <circle class="fg" cx="50" cy="50" r="48" pathLength="1" style="stroke-dasharray:calc(var(--grow,0) * var(--to)) 1;--to:.73" data-grow="0.3" data-dur="1.4"/></svg>
+<div class="n kb-white kb-num" data-in="0.2"><span data-count="0.3" data-to="73" data-dur="1.4">0</span><small>%</small></div>
+<div class="t"><span class="kb-label" data-in="0.6">一篇长文</span><b class="kb-white" data-in="0.75">没人<span class="kb-accent">读完</span></b></div>
 <script type="module">import { mount } from './kb.js'; mount();</script>
 </body></html>

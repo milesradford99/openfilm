@@ -1,13 +1,19 @@
 {
-  "requires": ["film", "media"],
+  "requires": [
+    "film",
+    "media"
+  ],
   "category": "recipe",
   "cost": "generation",
   "difficulty": 2,
   "ease": 4,
   "icon": "mic",
-  "title": { "zh-CN": "口播知识视频", "en": "Voice-over explainer" },
+  "title": {
+    "zh-CN": "口播知识视频",
+    "en": "Voice-over explainer"
+  },
   "summary": {
-    "zh-CN": "横屏口播知识视频：AI 配音、底部字幕、大字压在遮罩实拍视频上，琥珀胶片风格。",
-    "en": "Landscape voice-over explainers: AI narration, captions, big type over darkened footage, amber film look."
+    "zh-CN": "横屏口播知识视频：AI 配音、底部字幕、大字压在遮罩实拍视频上；32 个动效组件，三套可切换主题。",
+    "en": "Landscape voice-over explainers: AI narration, captions, big type over darkened footage; 32 motion components and three switchable themes."
   }
 }

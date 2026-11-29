@@ -1,12 +1,12 @@
 <!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
 <style>
 .grid { position: absolute; left: 260px; top: 250px; display: grid; grid-template-columns: repeat(20, 44px); gap: 14px 12px; }
-.grid i { font-size: 44px; color: rgb(255 255 255 / .28); }
+.grid i { font-size: 44px; color: var(--c-faint); }
 .grid i.on { color: var(--c-accent); }
 .side { position: absolute; left: 1420px; top: 330px; }
 .side .kb-big { font-size: 170px; line-height: 1; }
-.side .kb-big small { font-size: 60px; }
-.side p { margin: 20px 0 0; font-size: 40px; font-weight: 900; }
+.side .kb-big small { font: 500 var(--t-h2) var(--f-body); color: var(--c-dim); margin-left: 8px; }
+.side p { margin: 20px 0 0; font: 500 var(--t-body) var(--f-body); color: var(--c-dim); }
 </style></head>
 <body data-duration="5">
 <!-- 百人图：100 个小人排成 5 行 20 列逐个出现，其中几个亮起来（class="on"），右边写占比。

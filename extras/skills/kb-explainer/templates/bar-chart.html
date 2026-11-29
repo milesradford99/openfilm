@@ -1,12 +1,12 @@
 <!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
 <style>
-.chart { position: absolute; left: 360px; right: 360px; top: 220px; height: 560px; display: flex; align-items: flex-end; justify-content: space-around; border-bottom: 2px solid rgb(255 255 255 / .25); }
+.chart { position: absolute; left: 360px; right: 360px; top: 220px; height: 560px; display: flex; align-items: flex-end; justify-content: space-around; border-bottom: var(--line) solid var(--c-faint); }
 .col { --h: .5; width: 220px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
 /* 柱高 = --h（0 到 1），随 --grow 从底部长出来 */
-.bar { width: 100%; height: calc(var(--h) * 470px); background: rgb(var(--accent-rgb) / .3); border-radius: 10px 10px 0 0; transform-origin: bottom; scale: 1 var(--grow, 0); }
+.bar { width: 100%; height: calc(var(--h) * 470px); background: var(--c-faint); border-radius: 2px 2px 0 0; transform-origin: bottom; scale: 1 var(--grow, 0); }
 .col.on .bar { background: var(--c-accent); }
 .v { margin-bottom: 14px; font-size: 64px; translate: 0 calc((1 - var(--grow, 0)) * var(--h) * 470px); opacity: clamp(0, calc(var(--grow, 0) * 8), 1); }  /* 数字骑在柱顶上一起升 */
-.lbl { position: absolute; top: 800px; width: 220px; margin-left: -110px; text-align: center; font-size: 34px; font-weight: 700; }
+.lbl { position: absolute; top: 800px; width: 220px; margin-left: -110px; text-align: center; font: 500 var(--t-small) var(--f-body); color: var(--c-dim); }
 </style></head>
 <body data-duration="5">
 <!-- 柱状对比：几根柱子从底部长出来，数字同步滚动，主角那根用重点色（加 class="on"）。

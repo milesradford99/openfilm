@@ -2,17 +2,17 @@
 <style>
 .f { position: absolute; top: 380px; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 44px; }
 .term { width: 330px; height: 250px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; position: relative; }
-.term i { font-size: 80px; color: var(--c-accent); }
-.term span { font-size: 44px; font-weight: 900; }
-.op { font: 700 90px var(--f-num); color: var(--c-accent-2); }
-.res { font-size: 110px; }
+.term i { font-size: 64px; color: var(--c-dim); }
+.term span { font-size: var(--t-h2); font-weight: 700; }
+.op { font: 300 90px var(--f-num); color: var(--c-dim); }
+.res { font-size: calc(var(--t-big) * var(--display-scale)); margin-left: 20px; }
 </style></head>
 <body data-duration="5">
 <!-- 公式卡：A + B = C。几个因素逐个出现，等号后面亮出结果。符号可以换成 × 或 −。 -->
 <div class="f">
-  <div class="term kb-card" style="position:relative" data-in="0.2" data-fx="pop"><i data-icon="clock"></i><span>固定时间</span></div>
+  <div class="term" data-in="0.2" data-fx="pop"><i data-icon="clock"></i><span>固定时间</span></div>
   <div class="op" data-in="0.7">+</div>
-  <div class="term kb-card" style="position:relative" data-in="0.9" data-fx="pop"><i data-icon="target"></i><span>小目标</span></div>
+  <div class="term" data-in="0.9" data-fx="pop"><i data-icon="target"></i><span>小目标</span></div>
   <div class="op" data-in="1.4">=</div>
   <div class="res kb-big" data-in="1.7" data-fx="zoom">习惯</div>
 </div>
