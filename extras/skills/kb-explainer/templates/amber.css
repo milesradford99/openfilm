@@ -7,7 +7,7 @@
   --amber-deep: #ff9d2e;    /* 渐变大字的下端 */
   --amber-sub: #e9c99a;     /* 英文小字、次要信息 */
   --ink: #140c06;           /* 遮罩底色：暖黑 */
-  --card: rgba(28, 18, 10, .72);       /* 半透明卡片 */
+  --card: rgba(28, 18, 10, .8);        /* 半透明卡片（页面在 iframe 里，backdrop-filter 模糊不到下层视频，靠不透明度压住） */
   --card-line: rgba(255, 181, 71, .28); /* 卡片描边 */
   --text: #fff;
   --text-dim: #d9cbb6;
@@ -16,6 +16,7 @@
   --f-body: "Noto Sans SC", "PingFang SC", sans-serif;
   --f-mono: "JetBrains Mono", ui-monospace, monospace;
 }
+*, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: transparent; color: var(--text); font-family: var(--f-body); }
 
 /* 顶部小标题：一行中文加一行英文小字，居中 */
@@ -35,7 +36,7 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; backgro
 
 /* 半透明卡片：聊天窗、证据窗、说明卡 */
 .kb-card { position: absolute; background: var(--card); border: 1.5px solid var(--card-line); border-radius: 14px;
-  box-shadow: 0 30px 70px rgba(0,0,0,.5); backdrop-filter: blur(6px); }
+  box-shadow: 0 30px 70px rgba(0,0,0,.5); }
 .kb-card .kb-label { font: 500 16px var(--f-mono); letter-spacing: .25em; color: var(--amber-sub); }
 
 /* 网页证据窗 */
@@ -48,5 +49,6 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; backgro
 .kb-window img { display: block; width: 100%; height: calc(100% - 46px); object-fit: cover; object-position: top; }
 .kb-hl { position: absolute; border: 4px solid var(--amber); border-radius: 8px; background: rgba(255,181,71,.08); }
 .kb-strike { position: relative; }
-.kb-strike::after { content: ""; position: absolute; left: 32px; top: 52%; height: 5px; width: calc(var(--strike, 0) * (100% - 32px)); background: var(--warn); border-radius: 3px; }
+/* 划线默认从文字左端开始；前面有圆点等装饰的页面自己覆盖 left 和 --strike-skip */
+.kb-strike::after { content: ""; position: absolute; left: var(--strike-skip, 0px); top: 52%; height: 5px; width: calc(var(--strike, 0) * (100% - var(--strike-skip, 0px))); background: var(--warn); border-radius: 3px; }
 .kb-stamp { display: inline-block; font-family: var(--f-display); font-weight: 900; color: var(--warn); border: 6px solid var(--warn); border-radius: 12px; padding: 2px 24px; }

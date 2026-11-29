@@ -47,15 +47,20 @@ export const ready = () => Promise.all([document.fonts.ready,
 export function mount() {
   const els = (sel) => [...document.querySelectorAll(sel)];
   const num = (el, k) => Number(el.dataset[k]);
+  /* 元素只查一次；每帧只算样式 */
+  const ins = els('[data-in]'), stamps = els('[data-stamp]'), strikes = els('[data-strike]'), counts = els('[data-count]');
+  const outs = els('[data-out]'), outOnly = outs.filter((el) => !el.hasAttribute('data-in') && !el.hasAttribute('data-stamp'));
   window.film = {
     duration: Number(document.body.dataset.duration) || undefined,
     ready: ready(),
     frame(t) {
-      for (const el of els('[data-in]')) enter(el, t, num(el, 'in'), el.hasAttribute('data-pop') ? { y: 0, scale: .6, back: true } : {});
-      for (const el of els('[data-stamp]')) stamp(el, t, num(el, 'stamp'));
-      for (const el of els('[data-strike]')) strike(el, t, num(el, 'strike'));
-      for (const el of els('[data-count]')) countUp(el, t, num(el, 'count'), num(el, 'to'), { decimals: num(el, 'decimals') || 0 });
-      for (const el of els('[data-out]')) leave(el, t, num(el, 'out'));
+      /* 只写了 data-out 的元素先回到不透明，往回拖时间轴也画出同一帧 */
+      for (const el of outOnly) el.style.opacity = '1';
+      for (const el of ins) enter(el, t, num(el, 'in'), el.hasAttribute('data-pop') ? { y: 0, scale: .6, back: true } : {});
+      for (const el of stamps) stamp(el, t, num(el, 'stamp'));
+      for (const el of strikes) strike(el, t, num(el, 'strike'));
+      for (const el of counts) countUp(el, t, num(el, 'count'), num(el, 'to'), { decimals: num(el, 'decimals') || 0 });
+      for (const el of outs) leave(el, t, num(el, 'out'));
     },
   };
 }

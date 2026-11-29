@@ -33,6 +33,8 @@ film.html 的 `<style>` 里加：
 
 背景视频：`<video src="assets/bg/xxx.mp4#t=…" class="kb-bg" muted style="animation: kb-push var(--clip-length) linear both">`。遮罩 `mask.html` 一条铺满全片，放在背景视频的上一条轨。
 
+注意：每个画面页都是 film.html 里的一个 iframe，页面内部的 `mix-blend-mode`、`backdrop-filter` 碰不到下层轨道的视频。要混合或调色，把样式写在 film.html 里那个 `<iframe>` 或 `<video>` 元素的 style 上（如背景视频加 `filter: sepia(.3)`）；页面内部只用半透明颜色叠加。
+
 ## 版式（1920×1080）
 
 - 顶部小标题 `.kb-head`：中心线上，距顶 150px；钩子页用 `.kb-head.mid`（距顶 290px）配下方大字。
