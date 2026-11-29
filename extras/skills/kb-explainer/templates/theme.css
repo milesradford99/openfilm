@@ -1,0 +1,8 @@
+/* 这一期用哪套主题。换风格只改这三行，组件页一个字不用动。
+   配色 palette-*：amber 琥珀胶片、magenta 品红杂志、glacier 薄荷冰川、neon 霓虹夜行、cinnabar 朱砂墨、lime 酸性柠檬
+   字体 type-*：song 宋体厚重、hei 黑体硬朗、smiley 得意黑、wenkai 霞鹜文楷、brush 书法、round 庆科黄油体
+   动效 motion-*：calm 沉稳、snappy 利落
+   推荐搭配见 references/design-system.md。 */
+@import "themes/palette-amber.css";
+@import "themes/type-song.css";
+@import "themes/motion-calm.css";

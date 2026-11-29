@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+.c { position: absolute; top: 380px; left: 0; right: 0; text-align: center; }
+.c .tag { font: 700 30px var(--f-mono); letter-spacing: .4em; color: var(--c-accent-2); }
+.c .w { margin-top: 30px; font-size: 140px; }
+.c .w span { font-family: var(--f-mono); }
+</style></head>
+<body data-duration="3">
+<!-- 乱码解码：一串乱码从左到右锁定成目标词，适合技术名词、代号、模型名。偏科技感，人文类片子少用。 -->
+<div class="c">
+  <div class="tag" data-in="0">代号</div>
+  <div class="w kb-big"><span data-scramble="0.3" data-dur="1.2">GPT-5</span></div>
+</div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
+</body></html>

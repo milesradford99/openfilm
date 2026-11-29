@@ -1,0 +1,22 @@
+/* 配色：霓虹夜行。靛紫遮罩，电光青加一点品粉。夜景、赛博感，适合游戏、互联网、未来趋势类。 */
+:root {
+  --palette: "neon";
+  --ink-rgb: 10 6 26;
+  --accent-rgb: 54 230 255;
+  --c-accent: rgb(var(--accent-rgb));
+  --c-accent-2: #ff5bd8;
+  --c-text: #ffffff;
+  --c-dim: #c3bde6;
+  --c-warn: #ff5bd8;
+  --c-ok: #36e6ff;
+  --big-fill: linear-gradient(180deg, #f0fdff 5%, #8ff1ff 55%, #36b8ff);
+  --mark-bg: rgb(var(--accent-rgb) / .9);
+  --mark-fg: #07041a;
+  --card-bg: rgb(14 10 36 / .8);
+  --card-line: rgb(var(--accent-rgb) / .35);
+  --mask-tint: rgb(60 20 120 / .26);
+  --mask-top: .78; --mask-mid: .5; --mask-bottom: .9;
+  --vignette: .6;
+  --grain: .03;
+  --bg-filter: blur(1.5px) saturate(.9) hue-rotate(15deg) brightness(.95);
+}

@@ -1,0 +1,22 @@
+/* 配色：朱砂墨。近黑的暖墨色遮罩，米白字加朱砂红。东方、厚重，适合历史、文化、人物类。 */
+:root {
+  --palette: "cinnabar";
+  --ink-rgb: 14 9 8;
+  --accent-rgb: 232 69 44;
+  --c-accent: rgb(var(--accent-rgb));
+  --c-accent-2: #d8b77c;
+  --c-text: #f6eee2;
+  --c-dim: #cdbfab;
+  --c-warn: #e8452c;
+  --c-ok: #d8b77c;
+  --big-fill: linear-gradient(180deg, #fbf4e8, #efe2cc);
+  --mark-bg: rgb(var(--accent-rgb) / .92);
+  --mark-fg: #fbf4e8;
+  --card-bg: rgb(20 13 11 / .82);
+  --card-line: rgb(216 183 124 / .3);
+  --mask-tint: rgb(60 20 10 / .2);
+  --mask-top: .84; --mask-mid: .58; --mask-bottom: .92;
+  --vignette: .62;
+  --grain: .07;
+  --bg-filter: blur(1.5px) saturate(.45) sepia(.25) contrast(1.05);
+}

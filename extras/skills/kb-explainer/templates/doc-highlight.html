@@ -1,0 +1,21 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+.doc { left: 360px; top: 230px; width: 1200px; height: 560px; padding: 60px 80px; overflow: hidden; }
+.doc p { margin: 0 0 22px; font-size: 32px; line-height: 1.75; color: var(--c-dim); }
+/* 高亮笔：一条重点色从左到右刷过这句话，跨行时一行接一行刷 */
+.doc .key { color: var(--c-text); font-weight: 700; background: linear-gradient(rgb(var(--accent-rgb) / .4), rgb(var(--accent-rgb) / .4)) no-repeat 0 85% / calc(var(--draw, 0) * 100%) 70%; }
+.doc .src { position: absolute; right: 60px; bottom: 40px; font: 500 20px var(--f-mono); color: var(--c-accent-2); }
+.fade { position: absolute; left: 0; right: 0; bottom: 0; height: 160px; background: linear-gradient(transparent, var(--card-bg)); }
+</style></head>
+<body data-duration="5">
+<!-- 文稿卡单句高亮：一段原文淡淡地铺开，其中一句被高亮笔刷过、变亮。原文是证据，不是让观众读的，所以字小、颜色暗。
+     要高亮的句子包在 <span class="key" data-draw="…"> 里；高亮跨行时会按行刷。 -->
+<div class="kb-card doc" data-in="0.1">
+  <p>研究团队追踪了 12 万名成年人，平均随访 10 年，记录了他们的饮食习惯和健康状况。</p>
+  <p>在排除年龄、吸烟、运动等因素后，<span class="key" data-draw="1.2" data-dur=".9">每天喝 2 到 3 杯咖啡的人，全因死亡风险反而低了 12%</span>。这一关联在不同性别和年龄组中都存在。</p>
+  <p>研究者提醒，这是观察性研究，不能证明因果关系。</p>
+  <div class="fade"></div>
+  <div class="src">来源占位 · 期刊名 年份</div>
+</div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
+</body></html>

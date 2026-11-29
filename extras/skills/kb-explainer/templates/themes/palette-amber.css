@@ -1,0 +1,23 @@
+/* 配色：琥珀胶片。暖棕遮罩，奶白到琥珀的渐变大字。电影纪录片感，适合人文、健康、观点类。 */
+:root {
+  --palette: "amber";
+  --ink-rgb: 20 12 6;            /* 遮罩和卡片的底色（暖黑），写成 R G B 方便配透明度 */
+  --accent-rgb: 255 181 71;      /* 重点色（琥珀） */
+  --c-accent: rgb(var(--accent-rgb));
+  --c-accent-2: #e9c99a;         /* 第二重点色：次要标签、小字 */
+  --c-text: #ffffff;
+  --c-dim: #d9cbb6;              /* 次要文字 */
+  --c-warn: #ff5a3c;             /* 只用于否定：划掉、红叉、印章 */
+  --c-ok: #9be27a;               /* 只用于肯定：打勾 */
+  --big-fill: linear-gradient(180deg, #fff4e0 10%, #ffc46b 75%, #ff9d2e);  /* 渐变大字 */
+  --mark-bg: rgb(var(--accent-rgb) / .9);   /* 马克笔高亮块 */
+  --mark-fg: #1a0f05;
+  --card-bg: rgb(28 18 10 / .8);
+  --card-line: rgb(var(--accent-rgb) / .28);
+  --mask-tint: rgb(122 74 28 / .22);        /* 遮罩整体染色 */
+  --mask-top: .82; --mask-mid: .55; --mask-bottom: .92;  /* 遮罩上、中、下的不透明度 */
+  --vignette: .55;
+  --grain: .06;                  /* 胶片颗粒强度，0 关掉 */
+  /* film.html 里背景视频 .kb-bg 的滤镜，抄到 film.html 的 <style> 里（页面碰不到下层视频） */
+  --bg-filter: blur(1.5px) saturate(.7) sepia(.15);
+}

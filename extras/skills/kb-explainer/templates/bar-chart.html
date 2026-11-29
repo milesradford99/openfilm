@@ -1,0 +1,23 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+.chart { position: absolute; left: 360px; right: 360px; top: 220px; height: 560px; display: flex; align-items: flex-end; justify-content: space-around; border-bottom: 2px solid rgb(255 255 255 / .25); }
+.col { --h: .5; width: 220px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+/* 柱高 = --h（0 到 1），随 --grow 从底部长出来 */
+.bar { width: 100%; height: calc(var(--h) * 470px); background: rgb(var(--accent-rgb) / .3); border-radius: 10px 10px 0 0; transform-origin: bottom; scale: 1 var(--grow, 0); }
+.col.on .bar { background: var(--c-accent); }
+.v { margin-bottom: 14px; font-size: 64px; translate: 0 calc((1 - var(--grow, 0)) * var(--h) * 470px); opacity: clamp(0, calc(var(--grow, 0) * 8), 1); }  /* 数字骑在柱顶上一起升 */
+.lbl { position: absolute; top: 800px; width: 220px; margin-left: -110px; text-align: center; font-size: 34px; font-weight: 700; }
+</style></head>
+<body data-duration="5">
+<!-- 柱状对比：几根柱子从底部长出来，数字同步滚动，主角那根用重点色（加 class="on"）。
+     每根柱子的 --h 是柱高占满格的比例，data-grow 写在 .col 上；标签位置 left = 柱子中心。最多 5 根。 -->
+<div class="chart">
+  <div class="col" style="--h:.22" data-grow="0.3"><div class="v kb-num"><span data-count="0.3" data-to="18">0</span></div><div class="bar"></div></div>
+  <div class="col" style="--h:.43" data-grow="0.7"><div class="v kb-num"><span data-count="0.7" data-to="35">0</span></div><div class="bar"></div></div>
+  <div class="col on" style="--h:1" data-grow="1.1"><div class="v kb-num kb-accent"><span data-count="1.1" data-to="81">0</span></div><div class="bar"></div></div>
+</div>
+<div class="lbl" style="left:653px" data-in="0.3">纸质书</div>
+<div class="lbl" style="left:960px" data-in="0.7">电子书</div>
+<div class="lbl" style="left:1267px" data-in="1.1">短视频</div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
+</body></html>

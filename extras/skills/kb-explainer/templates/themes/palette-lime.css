@@ -1,0 +1,24 @@
+/* 配色：酸性柠檬。中性黑遮罩，白字加酸性黄绿色块。节奏快、年轻，适合快讯、测评、效率工具类。 */
+:root {
+  --palette: "lime";
+  --ink-rgb: 10 10 10;
+  --accent-rgb: 222 255 58;
+  --c-accent: rgb(var(--accent-rgb));
+  --c-accent-2: #a7a7a7;
+  --c-text: #ffffff;
+  --c-dim: #c8c8c8;
+  --c-warn: #ff4d3d;
+  --c-ok: #deff3a;
+  --big-fill: linear-gradient(180deg, #0a0a0a, #0a0a0a);  /* 黑字压在柠檬色块上 */
+  --big-block: var(--c-accent);          /* 大字后面垫一块重点色：这套主题的招牌 */
+  --big-pad: 0 .16em;
+  --mark-bg: rgb(var(--accent-rgb));
+  --mark-fg: #0a0a0a;
+  --card-bg: rgb(16 16 16 / .84);
+  --card-line: rgb(255 255 255 / .16);
+  --mask-tint: rgb(0 0 0 / .1);
+  --mask-top: .78; --mask-mid: .5; --mask-bottom: .9;
+  --vignette: .5;
+  --grain: .04;
+  --bg-filter: blur(1.5px) grayscale(.6) contrast(1.15);
+}

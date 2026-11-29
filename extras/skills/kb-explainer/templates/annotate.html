@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+.line { position: absolute; top: 420px; left: 0; right: 0; text-align: center; font-size: 104px; }
+.key { position: relative; display: inline-block; margin: 0 .45em; }
+/* 圈、引线、批注都挂在关键词上，换句子不用重新算位置 */
+.key svg { position: absolute; left: -14%; top: -26%; width: 128%; height: 152%; }
+.key .lead { left: 88%; top: -95%; width: 60%; height: 90%; }
+.note { position: absolute; left: 118%; top: -112%; font: 900 40px var(--f-body); color: var(--c-accent); white-space: nowrap; }
+</style></head>
+<body data-duration="4.5">
+<!-- 手绘标注：一句话压在视频上，关键词被手绘圈圈住，一根引线拉到右上的批注。只改文字和时间。
+     圈和引线是 SVG 线条，写 pathLength="1" 加 data-draw 就会画出来。想换成下划线：把圈的 d 换成 "M2 56 C 30 50, 70 58, 98 52"。 -->
+<div class="line kb-white" data-in="0" data-fx="blur">你每天刷到的<span class="key kb-big">算法推荐<svg viewBox="0 0 100 60" preserveAspectRatio="none"><path class="kb-stroke" pathLength="1" data-draw="1.0" data-dur=".7" d="M10 34 C 8 10, 60 2, 90 14 C 100 20, 98 46, 70 54 C 40 60, 6 54, 4 36 C 3 26, 14 16, 30 12"/></svg><svg class="lead" viewBox="0 0 100 100" preserveAspectRatio="none"><path class="kb-stroke" pathLength="1" data-draw="1.6" data-dur=".4" d="M0 100 Q 10 30 80 12"/></svg><span class="note" data-in="1.9" data-fx="pop">它比你更懂你</span></span></div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
+</body></html>

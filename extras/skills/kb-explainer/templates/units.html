@@ -1,0 +1,27 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+.grid { position: absolute; left: 260px; top: 250px; display: grid; grid-template-columns: repeat(20, 44px); gap: 14px 12px; }
+.grid i { font-size: 44px; color: rgb(255 255 255 / .28); }
+.grid i.on { color: var(--c-accent); }
+.side { position: absolute; left: 1420px; top: 330px; }
+.side .kb-big { font-size: 170px; line-height: 1; }
+.side .kb-big small { font-size: 60px; }
+.side p { margin: 20px 0 0; font-size: 40px; font-weight: 900; }
+</style></head>
+<body data-duration="5">
+<!-- 百人图：100 个小人排成 5 行 20 列逐个出现，其中几个亮起来（class="on"），右边写占比。
+     比抽象的百分比更有冲击力。小人由脚本生成，只改 ON 的个数和右边的字。 -->
+<div class="grid" id="g"></div>
+<div class="side"><div class="kb-big kb-num" data-in="1.6"><span data-count="1.6" data-to="7">0</span><small>人</small></div><p data-in="2.0">每 100 个人里</p></div>
+<script type="module">
+import { mount } from './kb.js';
+const ON = 7, g = document.getElementById('g');
+for (let i = 0; i < 100; i++) {
+  const el = document.createElement('i'); el.dataset.icon = 'user';
+  el.dataset.in = String(+(0.1 + i * 0.012).toFixed(3)); el.dataset.fx = 'fade';
+  if (i < ON) el.className = 'on';
+  g.append(el);
+}
+mount();
+</script>
+</body></html>

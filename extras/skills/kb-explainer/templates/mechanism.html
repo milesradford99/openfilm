@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+/* 机制示意图：一张简化的 SVG 图，按讲述分几个状态演变。同一张图跨 2 到 3 镜复用：
+   复制这一页，后一镜把已经出现过的元素改成 data-instant，再接着往下演。 */
+.scene { position: absolute; inset: 0; }
+.box { position: absolute; width: 300px; height: 170px; margin: -85px 0 0 -150px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font-size: 38px; font-weight: 900; }
+.box i { font-size: 56px; color: var(--c-accent); }
+.wires { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+.pulse { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--c-accent); box-shadow: 0 0 24px 6px rgb(var(--accent-rgb) / .6); }
+/* 状态：data-steps 过了第一个时间点，“记忆”框亮起、旧的那条路变暗 */
+.scene[data-at="1"] .mem, .scene[data-at="2"] .mem { border-color: var(--c-accent); }
+.scene[data-at="2"] .old { opacity: .25; }
+.lbl { position: absolute; font-size: 30px; color: var(--c-dim); }
+</style></head>
+<body data-duration="7">
+<div class="scene" data-steps="3.0,4.6">
+  <svg class="wires">
+    <path id="w1" class="kb-stroke old" pathLength="1" data-draw="0.6" d="M560 400 L 810 400"/>
+    <path id="w2" class="kb-stroke old" pathLength="1" data-draw="1.2" d="M1110 400 L 1360 400"/>
+    <path id="w3" class="kb-stroke" pathLength="1" data-draw="3.0" d="M960 485 L 960 640"/>
+    <path id="w4" class="kb-stroke" pathLength="1" data-draw="4.6" data-dur="1" d="M1510 485 C 1510 760, 1200 730, 1110 730"/>
+  </svg>
+  <div class="box kb-card" style="left:410px;top:400px" data-in="0.1" data-fx="pop"><i data-icon="user"></i>你的问题</div>
+  <div class="box kb-card" style="left:960px;top:400px" data-in="0.5" data-fx="pop"><i data-icon="brain"></i>模型</div>
+  <div class="box kb-card" style="left:1510px;top:400px" data-in="1.1" data-fx="pop"><i data-icon="message-circle"></i>回答</div>
+  <div class="box kb-card mem" style="left:960px;top:730px" data-in="2.9" data-fx="pop"><i data-icon="database"></i>记忆</div>
+  <div class="pulse" data-path="1.4" data-along="#w1" data-dur=".6" data-in="1.4" data-fx="fade" data-out="2.1"></div>
+  <div class="pulse" data-path="5.0" data-along="#w4" data-dur="1.2" data-in="5.0" data-fx="fade" data-out="6.4"></div>
+  <div class="lbl" style="left:1290px;top:640px" data-in="5.2">存下来</div>
+</div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
+</body></html>

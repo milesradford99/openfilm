@@ -1,12 +1,12 @@
-<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="amber.css">
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
 <style>
 .chat { left: 200px; top: 260px; width: 820px; height: 520px; padding: 40px; }
 .chat .item { --strike-skip: 32px; margin-top: 30px; font-size: 36px; font-weight: 500; display: flex; width: fit-content; gap: 18px; align-items: center; }
-.chat .item::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--amber); flex: none; }
+.chat .item::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--c-accent); flex: none; }
 .chat .kb-stamp { position: absolute; right: 50px; bottom: 60px; font-size: 84px; }
 .note { left: 1100px; top: 330px; width: 600px; padding: 44px; }
 .note h3 { margin: 14px 0; font-size: 54px; font-weight: 900; }
-.note p { margin: 0; font-size: 26px; line-height: 1.6; color: var(--text-dim); }
+.note p { margin: 0; font-size: 26px; line-height: 1.6; color: var(--c-dim); }
 </style></head>
 <body data-duration="7">
 <!-- 解释卡：左边列表逐条出现再被划掉，盖章；右边一张说明卡。 -->
@@ -22,5 +22,5 @@
   <h3>失忆的实习生</h3>
   <p>每次都要从头交代一遍</p>
 </div>
-<script type="module">import { mount } from './amber.js'; mount();</script>
+<script type="module">import { mount } from './kb.js'; mount();</script>
 </body></html>

@@ -1,0 +1,78 @@
+/* kb-explainer 设计系统的基础样式。每个画面页都 <link rel="stylesheet" href="kb.css">。
+   这里只用 theme.css 提供的 token（颜色、字体、动效），不写死任何颜色和字体：换主题只改 theme.css。 */
+@import "theme.css";
+:root {
+  /* 字号阶梯（1920×1080） */
+  --t-hero: 150px; --t-big: 120px; --t-h1: 76px; --t-h2: 54px; --t-body: 36px; --t-small: 26px; --t-label: 18px;
+  /* 间距 */
+  --s-1: 8px; --s-2: 16px; --s-3: 24px; --s-4: 40px; --s-5: 60px; --s-6: 90px;
+  --safe-x: 200px;       /* 左右边距 */
+  --safe-bottom: 180px;  /* 底部留给字幕 */
+  --r-card: 14px; --r-pill: 999px;
+  --shadow-card: 0 30px 70px rgb(0 0 0 / .5);
+  --shadow-text: 0 6px 24px rgb(0 0 0 / .55);
+  --line: 4px;           /* 线条、箭头、描边的粗细 */
+  /* 旧名字（v0.1 页面里写的 var(--amber) 等）继续可用 */
+  --amber: var(--c-accent); --amber-sub: var(--c-accent-2); --amber-hi: var(--c-text); --amber-deep: var(--c-accent);
+  --ink: rgb(var(--ink-rgb)); --card: var(--card-bg); --text: var(--c-text); --text-dim: var(--c-dim); --warn: var(--c-warn);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: transparent; color: var(--c-text); font-family: var(--f-body); }
+svg { overflow: visible; }
+
+/* ---------- 文字 ---------- */
+/* 顶部小标题 */
+.kb-head { position: absolute; top: 150px; left: 0; right: 0; text-align: center; }
+.kb-head b { display: block; font-size: 46px; font-weight: 900; letter-spacing: .12em; text-shadow: var(--shadow-text); }
+.kb-head i { display: block; margin-top: 10px; font: 500 17px var(--f-mono); font-style: normal; letter-spacing: .42em; color: var(--c-accent-2); }
+.kb-head.mid { top: 290px; }
+/* 主角大字：渐变或实色由主题的 --big-fill 决定 */
+.kb-big, .kb-white { font-family: var(--f-display); font-weight: var(--w-display); line-height: 1.08; letter-spacing: var(--display-track); }
+.kb-big { background: var(--big-fill), linear-gradient(var(--big-block, transparent), var(--big-block, transparent));
+  -webkit-background-clip: text, padding-box; background-clip: text, padding-box; color: transparent; filter: drop-shadow(var(--shadow-text));
+  padding: var(--big-pad, 0); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.kb-white { color: var(--c-text); text-shadow: var(--shadow-text); }
+.kb-accent { color: var(--c-accent); }
+.kb-hero { font-size: calc(var(--t-hero) * var(--display-scale)); }
+.kb-xl { font-size: calc(var(--t-big) * var(--display-scale)); }
+/* 色块高亮：字后面一块重点色（品红、柠檬主题的招牌） */
+.kb-mark { position: relative; display: inline-block; color: var(--mark-fg); padding: 0 .18em; z-index: 0; text-shadow: none; }
+.kb-mark::before { content: ""; position: absolute; inset: .06em 0 .02em; background: var(--mark-bg); z-index: -1; transform-origin: left; scale: var(--draw, 1) 1; }
+.kb-num { font-family: var(--f-num); font-weight: var(--w-num); font-variant-numeric: tabular-nums; }
+.kb-dot { display: inline-block; width: 18px; height: 18px; border-radius: 50%; background: var(--c-accent); }
+.kb-tag { font: 700 20px var(--f-mono); letter-spacing: .5em; color: var(--c-accent); }
+.kb-dim { color: var(--c-dim); }
+
+/* ---------- 卡片 ---------- */
+.kb-card { position: absolute; background: var(--card-bg); border: 1.5px solid var(--card-line); border-radius: var(--r-card); box-shadow: var(--shadow-card); }
+.kb-card.on { border-color: var(--c-accent); }
+.kb-card .kb-label, .kb-label { font: 500 16px var(--f-mono); letter-spacing: .25em; color: var(--c-accent-2); }
+.kb-pill { display: inline-flex; align-items: center; gap: 12px; padding: 10px 26px; border-radius: var(--r-pill); background: var(--card-bg); border: 1.5px solid var(--card-line); font-size: var(--t-small); font-weight: 700; }
+.kb-pill.on { border-color: var(--c-accent); color: var(--c-accent); }
+
+/* 网页证据窗 */
+.kb-window { overflow: hidden; padding: 0; }
+.kb-window .bar { height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 18px; background: rgb(255 255 255 / .06); }
+.kb-window .bar i { width: 12px; height: 12px; border-radius: 50%; background: rgb(255 255 255 / .25); }
+.kb-window .bar i:first-child { background: var(--c-accent); }
+.kb-window .url { margin-left: 14px; flex: 1; height: 26px; border-radius: 13px; background: rgb(0 0 0 / .3);
+  font: 500 15px var(--f-mono); color: var(--c-dim); display: flex; align-items: center; padding-left: 14px; }
+.kb-window img, .kb-window video { display: block; width: 100%; height: calc(100% - 46px); object-fit: cover; object-position: top; }
+.kb-hl { position: absolute; border: var(--line) solid var(--c-accent); border-radius: 8px; background: rgb(var(--accent-rgb) / .08); }
+
+/* ---------- 动作 ---------- */
+.kb-strike { position: relative; }
+/* 划线默认从文字左端开始；前面有圆点等装饰的页面自己覆盖 --strike-skip */
+.kb-strike::after { content: ""; position: absolute; left: var(--strike-skip, 0px); top: 52%; height: 5px; width: calc(var(--strike, 0) * (100% - var(--strike-skip, 0px))); background: var(--c-warn); border-radius: 3px; }
+.kb-stamp { display: inline-block; font-family: var(--f-display); font-weight: var(--w-display); color: var(--c-warn); border: 6px solid var(--c-warn); border-radius: 12px; padding: 2px 24px; }
+/* 线条：用 data-draw 从 0 画到 1（SVG 的 path 写 pathLength="1"） */
+.kb-stroke { fill: none; stroke: var(--c-accent); stroke-width: var(--line); stroke-linecap: round; stroke-linejoin: round; }
+.kb-stroke.dim { stroke: rgb(var(--accent-rgb) / .25); }
+.kb-stroke.warn { stroke: var(--c-warn); }
+.kb-stroke.text { stroke: var(--c-text); }
+/* 图标：kb.js 的 icon() 填进 <i data-icon="名字">，线性图标，颜色跟文字 */
+[data-icon] { display: inline-flex; width: 1em; height: 1em; font-style: normal; }
+[data-icon] svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* 打字机光标 */
+[data-type]::after { content: ""; display: inline-block; width: .08em; height: 1em; margin-left: .08em; vertical-align: -.12em; background: var(--c-accent); opacity: 0; }
+[data-type][data-caret="on"]::after { opacity: 1; }

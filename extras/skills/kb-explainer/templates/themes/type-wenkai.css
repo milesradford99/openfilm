@@ -1,0 +1,13 @@
+/* 字体：霞鹜文楷。像手写的楷体，温和、有书卷气；数字用思源宋体。全部 SIL OFL，可免费商用。 */
+@import url("https://cdn.jsdelivr.net/npm/@chinese-fonts/lxgwwenkai@3.0.0/dist/LXGWWenKai-Medium/result.css");
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@700;900&family=JetBrains+Mono:wght@500;700&display=block");
+:root {
+  --type: "wenkai";
+  --f-display: "LXGW WenKai Medium", "Kaiti SC", serif;
+  --f-body: "Noto Sans SC", "PingFang SC", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, monospace;
+  --f-num: "Noto Serif SC", serif;
+  --w-display: 500; --w-num: 900;
+  --display-track: .02em;
+  --display-scale: 1.05;
+}

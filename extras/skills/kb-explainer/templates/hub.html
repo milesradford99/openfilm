@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+.links { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+.core { position: absolute; left: 960px; top: 470px; width: 260px; height: 260px; margin: -130px 0 0 -130px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 6px; border: var(--line) solid var(--c-accent); background: var(--card-bg); }
+.core i { font-size: 86px; color: var(--c-accent); }
+.core b { font-size: 34px; }
+.node { position: absolute; width: 300px; margin-left: -150px; display: flex; align-items: center; gap: 16px; justify-content: center; padding: 22px 0; font-size: 36px; font-weight: 900; }
+.node i { font-size: 44px; color: var(--c-accent); }
+</style></head>
+<body data-duration="5">
+<!-- 一对多节点图：中间一个输入，连线依次画出去，点亮几个结果。改节点文字、图标（icons.js 里的名字）和位置；连线终点对准节点中心。 -->
+<svg class="links">
+  <path class="kb-stroke" style="opacity:.55" pathLength="1" data-draw="0.6" d="M960 470 L 470 250"/>
+  <path class="kb-stroke" style="opacity:.55" pathLength="1" data-draw="1.1" d="M960 470 L 1450 250"/>
+  <path class="kb-stroke" style="opacity:.55" pathLength="1" data-draw="1.6" d="M960 470 L 470 700"/>
+  <path class="kb-stroke" style="opacity:.55" pathLength="1" data-draw="2.1" d="M960 470 L 1450 700"/>
+</svg>
+<div class="core" data-in="0.1" data-fx="pop"><i data-icon="mic"></i><b>一段录音</b></div>
+<div class="node kb-card" style="left:470px;top:205px" data-in="0.9" data-fx="pop"><i data-icon="file-text"></i>文字稿</div>
+<div class="node kb-card" style="left:1450px;top:205px" data-in="1.4" data-fx="pop"><i data-icon="video"></i>短视频</div>
+<div class="node kb-card" style="left:470px;top:655px" data-in="1.9" data-fx="pop"><i data-icon="newspaper"></i>公众号</div>
+<div class="node kb-card on" style="left:1450px;top:655px" data-in="2.4" data-fx="pop"><i data-icon="image"></i>海报</div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
+</body></html>

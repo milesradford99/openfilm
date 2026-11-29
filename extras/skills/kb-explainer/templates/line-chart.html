@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+.chart { position: absolute; left: 260px; top: 250px; width: 1400px; height: 560px; }
+.axis { stroke: rgb(255 255 255 / .25); stroke-width: 2; }
+.area { fill: rgb(var(--accent-rgb) / .14); }
+.lbl { position: absolute; font: 600 26px var(--f-mono); color: var(--c-dim); transform: translateX(-50%); }
+.dot { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: var(--c-accent); box-shadow: 0 0 0 10px rgb(var(--accent-rgb) / .2); }
+.val { position: absolute; left: 1500px; top: 170px; font-size: 110px; }
+.val small { font-size: 50px; }
+</style></head>
+<body data-duration="5">
+<!-- 增长折线：线从左画到右，终点亮一个点，右上角数字滚到终值。
+     改数据：改 path 的点（x 从 0 到 1400，y 从 560 到 0），面积 path 同步改；data-to 写终值。 -->
+<svg class="chart" viewBox="0 0 1400 560">
+  <line class="axis" x1="0" y1="560" x2="1400" y2="560"/>
+  <path class="area" data-in="1.9" data-fx="fade" d="M0 520 L280 500 L560 450 L840 380 L1120 230 L1400 60 L1400 560 L0 560Z"/>
+  <path class="kb-stroke" pathLength="1" data-draw="0.3" data-dur="1.8" data-linear style="stroke-width:6" d="M0 520 L280 500 L560 450 L840 380 L1120 230 L1400 60"/>
+</svg>
+<div class="dot" style="left:1660px;top:310px" data-in="2.1" data-fx="pop"></div>
+<div class="lbl" style="left:260px;top:830px" data-in="0.3">2019</div>
+<div class="lbl" style="left:960px;top:830px" data-in="1.0">2022</div>
+<div class="lbl" style="left:1660px;top:830px" data-in="1.9">2025</div>
+<div class="val kb-big kb-num" data-in="2.0"><span data-count="2.0" data-to="12">0</span><small>倍</small></div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
+</body></html>

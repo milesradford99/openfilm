@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+.ring { position: absolute; left: 960px; top: 470px; width: 460px; height: 460px; margin: -230px 0 0 -230px; rotate: -90deg; }
+.ring circle { fill: none; stroke-width: 22; }
+.ring .bg { stroke: rgb(var(--accent-rgb) / .18); }
+.ring .fg { stroke: var(--c-accent); stroke-linecap: round; }
+.c { position: absolute; left: 960px; top: 470px; translate: -50% -50%; text-align: center; }
+.c .kb-big { font-size: 150px; line-height: 1; }
+.c .kb-big small { font-size: 64px; }
+.c p { margin: 14px 0 0; font-size: 34px; font-weight: 700; color: var(--c-dim); }
+</style></head>
+<body data-duration="4">
+<!-- 环形进度：圆环画到某个比例，中间数字同步滚动。比例 = data-to / 100；环的终点用 style 里的 --to 写同一个比例。
+     说明耗时（计时环）时把单位改成“分钟”，--to 写占一小时的比例。 -->
+<svg class="ring" viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="44" style="stroke-width:5"/>
+  <circle class="fg" cx="50" cy="50" r="44" pathLength="1" style="stroke-width:5;stroke-dasharray:calc(var(--grow,0) * var(--to)) 1;--to:.73" data-grow="0.3" data-dur="1.2"/></svg>
+<div class="c"><div class="kb-big kb-num" data-in="0.2"><span data-count="0.3" data-to="73" data-dur="1.2">0</span><small>%</small></div><p data-in="0.6">的人没读完</p></div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
+</body></html>
