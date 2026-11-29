@@ -31,13 +31,25 @@ film.html 的 `<style>` 里加：
 @keyframes kb-push { from { scale: 1 } to { scale: 1.06 } }
 ```
 
-背景视频：`<video src="assets/bg/xxx.mp4#t=…" class="kb-bg" muted style="animation: kb-push var(--clip-length) linear both">`。遮罩 `mask.html` 一条铺满全片，放在背景视频的上一条轨。
+背景视频：`<video src="assets/bg/xxx.mp4#t=…" class="kb-bg" muted style="animation: kb-push var(--clip-length) linear both">`。没有视频时用静态摄影图：`<img src="assets/bg/xxx.jpg#t=0,6" class="kb-bg" style="left: 0px; top: 0px; width: 1920px; height: 1080px; animation: kb-push 6s linear both">`。
+
+遮罩 `mask.html` 一条铺满全片，放在背景视频的上一条轨。它没有自己的时长，要在 `#t=` 里写全片秒数：
+
+```html
+<section>
+  <iframe id="mask" src="scenes/mask.html#t=0,132" at="0"></iframe>
+</section>
+```
 
 注意：每个画面页都是 film.html 里的一个 iframe，页面内部的 `mix-blend-mode`、`backdrop-filter` 碰不到下层轨道的视频。要混合或调色，把样式写在 film.html 里那个 `<iframe>` 或 `<video>` 元素的 style 上（如背景视频加 `filter: sepia(.3)`）；页面内部只用半透明颜色叠加。
 
+## 克制
+
+画面只放锚点：核心词、数字、证据图、印章。旁白说过的不再用字复述；英文副标题、卡片英文小标、说明小字默认都不加。一页不超过 20 个字（截图里的字不算）。细则见 `references/writing.md`。
+
 ## 版式（1920×1080）
 
-- 顶部小标题 `.kb-head`：中心线上，距顶 150px；钩子页用 `.kb-head.mid`（距顶 290px）配下方大字。
+- 顶部小标题 `.kb-head`：可选，全片最多三分之一的页用。中心线上，距顶 150px；钩子页用 `.kb-head.mid`（距顶 290px）配下方大字。英文副标题 `<i>` 默认不写。
 - 大字：钩子关键词 150px，章节大字 120 到 150px；一行最多 6 个字。
 - 卡片区：左右各留 200px 边距；两张卡并排时间距不少于 60px。
 - 底部 180px 留给字幕，任何元素不进入。
