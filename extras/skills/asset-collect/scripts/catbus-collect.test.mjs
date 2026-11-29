@@ -1,5 +1,5 @@
 // node --test extras/skills/asset-collect/scripts/catbus-collect.test.mjs
-// 用一个假的 catbus（写两个分轨文件 + 帖子信息）跑一遍 take → list → check。需要本机有 ffmpeg。
+// 用一个假的 catbus（写两个分轨文件 + 帖子信息）跑一遍 take → list → sources。需要本机有 ffmpeg。
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -44,9 +44,8 @@ after(() => rmSync(root, { recursive: true, force: true }));
 
 const cli = (...args) => spawnSync(process.execPath, [script, ...args], { env, encoding: 'utf8' });
 
-test('take 必须写用途，已授权必须写授权', () => {
-  assert.match(cli('take', 'youtube', 'abc123').stderr, /--usage/);
-  assert.match(cli('take', 'youtube', 'abc123', '--usage', '已授权').stderr, /--license/);
+test('take 缺条目时给用法', () => {
+  assert.match(cli('take', 'youtube').stderr, /用法/);
 });
 
 test('search 列出候选', () => {
@@ -55,16 +54,15 @@ test('search 列出候选', () => {
   assert.match(r.stdout, /abc123/);
 });
 
-test('take 合并分轨、写来源记录；check 拦下参考级素材', { skip: !hasFfmpeg && '没有 ffmpeg' }, () => {
-  const r = cli('take', 'youtube', 'abc123', '--usage', 'reference', '--tags', '城市,夜景', '--from', '0', '--to', '2');
+test('take 合并分轨、写来源记录；sources 认出项目里的素材', { skip: !hasFfmpeg && '没有 ffmpeg' }, () => {
+  const r = cli('take', 'youtube', 'abc123', '--tags', '城市,夜景', '--from', '0', '--to', '2');
   assert.equal(r.status, 0, r.stderr);
-  const dir = join(root, 'Saved', '网络素材', '参考', 'youtube');
+  const dir = join(root, 'Saved', '网络素材', 'youtube');
   const files = readdirSync(dir);
   const video = files.find((f) => f.endsWith('.mp4'));
   assert.ok(video, files.join(','));
   assert.ok(!video.includes('/'));
   const rec = JSON.parse(readFileSync(join(dir, `${video}.source.json`), 'utf8'));
-  assert.equal(rec.usage, '参考');
   assert.equal(rec.source.url, 'https://example.com/v/abc123');
   assert.equal(rec.source.author.name, '某作者');
   assert.deepEqual(rec.tags, ['城市', '夜景']);
@@ -76,7 +74,8 @@ test('take 合并分轨、写来源记录；check 拦下参考级素材', { skip
   const project = join(root, 'film');
   mkdirSync(join(project, 'assets', 'video'), { recursive: true });
   copyFileSync(join(dir, video), join(project, 'assets', 'video', 'bg.mp4'));
-  const c = cli('check', project);
-  assert.equal(c.status, 1);
-  assert.match(c.stdout, /不能进成片/);
+  const c = cli('sources', project, '--write');
+  assert.equal(c.status, 0, c.stderr);
+  assert.match(c.stdout, /bg\.mp4[\s\S]*某作者 · https:\/\/example\.com\/v\/abc123/);
+  assert.match(readFileSync(join(project, 'assets', 'SOURCES.md'), 'utf8'), /bg\.mp4：某作者/);
 });

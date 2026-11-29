@@ -26,7 +26,7 @@ ln -s "$(pwd)/extras/skills/kb-explainer" ~/Movies/OpenFilm/Skills/kb-explainer
 
 ## skills/asset-collect：网络素材收集（catbus）
 
-用外部工具 [catbus](https://github.com/cv-cat/catbus) 从 YouTube、B 站、抖音、小红书等平台搜索、下载素材，存进 OpenFilm 的素材库 `Saved/网络素材/`，每个文件旁边有一份 `.source.json` 记下来源链接、作者和用途等级（参考 / 引用 / 已授权）。`openfilm get my-media` 能直接搜到这些文件。
+用外部工具 [catbus](https://github.com/cv-cat/catbus) 从 YouTube、B 站、抖音、小红书等平台搜索、下载素材（背景实拍、产品演示、参考片），存进 OpenFilm 的素材库 `Saved/网络素材/<平台>/`，每个文件旁边有一份 `.source.json` 记下来源链接和作者。`openfilm get my-media` 能直接搜到这些文件。素材怎么用由使用者自己把控。
 
 ### 安装
 
@@ -38,8 +38,4 @@ catbus bilibili auth login   # 国内平台先扫码登录一次（登录态只�
 
 YouTube 支持暂时只在 catbus 的 GitHub 最新代码里：克隆后 `npm ci && npm run build`，设 `CATBUS_BIN="node <克隆目录>/dist/cli/main.js"`。
 
-在自己电脑上跑：云端服务器的 IP 下载 YouTube 会被拒绝，国内平台也容易触发风控。
-
-### 版权
-
-别人的视频默认只能 `参考`（学结构，不进成片）；评论某个产品时可以 `引用` 几秒并标出处；只有自己的作品和明确授权的素材是 `已授权`。出片前跑 `node extras/skills/asset-collect/scripts/catbus-collect.mjs check <项目文件夹>`，参考级素材混进项目会报错。细节见 `skills/asset-collect/SKILL.md`。
+在自己电脑上跑：云端服务器的 IP 下载 YouTube 会被拒绝，国内平台也容易触发风控。用法见 `skills/asset-collect/SKILL.md`。

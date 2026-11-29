@@ -7,7 +7,7 @@
   "icon": "search",
   "title": { "zh-CN": "网络素材收集", "en": "Web asset collector" },
   "summary": {
-    "zh-CN": "用 catbus 从各视频平台搜索、下载素材进素材库，每条记下来源和用途等级，出片前自查。",
-    "en": "Search and download from video platforms with catbus into your library, with source and usage recorded per file."
+    "zh-CN": "用 catbus 从各视频平台搜索、下载素材进素材库，每条记下来源链接和作者。",
+    "en": "Search and download from video platforms with catbus into your library, with the source recorded per file."
   }
 }

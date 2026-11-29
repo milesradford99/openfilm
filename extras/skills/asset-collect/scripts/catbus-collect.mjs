@@ -5,15 +5,12 @@
  * 存进 OpenFilm 的个人素材库（Saved/网络素材/），每个文件旁边放一份来源记录（同名 .source.json）。
  *
  *   search <平台> <关键词> [--limit n] [--sort …] [--time …]   搜索，列出候选
- *   take <平台> <条目> --usage 参考|引用|已授权 [--license 文字] [--from 秒 --to 秒] [--tags a,b] [--note 文字]
+ *   take <平台> <条目> [--from 秒 --to 秒] [--tags a,b] [--note 文字] [--license 文字]
  *                                                             下载一条，入库并写来源记录
- *   list [关键词] [--usage …]                                  列出库里的网络素材
- *   check <项目文件夹> [--write-sources]                        出片前自查：项目 assets/ 里有没有不能进成片的素材
+ *   list [关键词] [--platform …]                               列出库里的网络素材
+ *   sources <项目文件夹> [--write]                              列出项目 assets/ 里来自网络素材库的文件和来源
  *
- * 用途等级：
- *   参考    只用来学结构、节奏、选题，不能进成片。
- *   引用    介绍、评论某个作品时的短引用（几秒），成片里要标出处。
- *   已授权  自己的作品、CC 等明确允许再使用的作品、买了授权的素材；--license 写清楚是什么授权。
+ * 素材怎么用由使用者自己把控；脚本只负责记下每个文件从哪来，方便以后查。
  *
  * 找 catbus 的顺序：环境变量 CATBUS_BIN（可以是 "node /path/to/catbus/dist/cli/main.js"）→ PATH 里的 catbus → npx catbus-cli。
  * 素材库位置：环境变量 OPENFILM_SAVED → OpenFilm 设置里选的 Saved 文件夹 → 默认位置。网络素材放在 Saved/网络素材/ 下，
@@ -27,8 +24,6 @@ import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-export const USAGES = ['参考', '引用', '已授权'];
-const USAGE_ALIASES = { reference: '参考', quote: '引用', cleared: '已授权', licensed: '已授权' };
 const VIDEO = new Set(['.mp4', '.mov', '.webm', '.mkv', '.m4v', '.flv']);
 const AUDIO = new Set(['.m4a', '.mp3', '.aac', '.opus', '.ogg', '.wav', '.flac', '.weba']);
 const IMAGE = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.heic', '.avif']);
@@ -70,12 +65,6 @@ export function parseArgs(/** @type {string[]} */ argv) {
   }
   return { pos, flags };
 }
-
-export const normUsage = (/** @type {unknown} */ u) => {
-  if (typeof u !== 'string') return null;
-  const v = USAGE_ALIASES[/** @type {keyof typeof USAGE_ALIASES} */ (u.toLowerCase())] || u;
-  return USAGES.includes(v) ? v : null;
-};
 
 function catbusCommand() {
   if (process.env.CATBUS_BIN) {
@@ -153,7 +142,7 @@ async function cmdSearch(/** @type {string[]} */ pos, /** @type {Record<string, 
     console.log(`${i + 1}. ${it.title || '(无标题)'}\n   id ${it.id} · ${it.author?.name || '未知作者'}${views} · ${it.created_at?.slice(0, 10) || ''}\n   ${it.url}`);
   });
   if (!items.length) console.log('没有结果。');
-  else console.log(`\n入库：take ${platform} <id> --usage 参考|引用|已授权`);
+  else console.log(`\n入库：take ${platform} <id> [--from 秒 --to 秒]`);
 }
 
 // ---------- take ----------
@@ -196,10 +185,7 @@ async function assemble(/** @type {string} */ dir, /** @type {string} */ out, /*
 
 async function cmdTake(/** @type {string[]} */ pos, /** @type {Record<string, string | true>} */ flags) {
   const [platform, item] = pos;
-  const usage = normUsage(flags.usage);
-  if (!platform || !item) throw new Error('用法：take <平台> <条目 ID 或链接> --usage 参考|引用|已授权 [--license 文字]');
-  if (!usage) throw new Error('必须写 --usage 参考|引用|已授权：先想清楚这条素材能不能进成片。');
-  if (usage === '已授权' && typeof flags.license !== 'string') throw new Error('已授权的素材要用 --license 写明授权，例如 "CC BY 4.0" 或 "自己的作品"。');
+  if (!platform || !item) throw new Error('用法：take <平台> <条目 ID 或链接> [--from 秒 --to 秒] [--tags a,b]');
   const num = (/** @type {unknown} */ v) => (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : undefined);
   const cut = { from: num(flags.from), to: num(flags.to) };
 
@@ -215,7 +201,7 @@ async function cmdTake(/** @type {string[]} */ pos, /** @type {Record<string, st
       await rm(join(tmp, metaFile));
     }
     const id = String(meta.id || item).replace(/^.*[/=]/, '');
-    const dest = join(await libraryDir(), usage, platform);
+    const dest = join(await libraryDir(), platform);
     await mkdir(dest, { recursive: true });
     const stem = `${slug(meta.title)}__${platform}-${slug(id)}${cut.from != null || cut.to != null ? `__${cut.from ?? 0}-${cut.to ?? 'end'}s` : ''}`;
     const built = await assemble(tmp, join(tmp, 'asset'), cut);
@@ -227,7 +213,6 @@ async function cmdTake(/** @type {string[]} */ pos, /** @type {Record<string, st
       file: basename(final),
       sha256: await sha256(final),
       kind: kindOf(final),
-      usage,
       license: typeof flags.license === 'string' ? flags.license : null,
       attribution: `${meta.author?.name || '未知作者'} · ${meta.url || item}`,
       source: { platform, id, url: meta.url || item, title: meta.title || null, author: meta.author ? { name: meta.author.name, url: meta.author.url } : null, published_at: meta.created_at || null },
@@ -240,16 +225,14 @@ async function cmdTake(/** @type {string[]} */ pos, /** @type {Record<string, st
     };
     await writeFile(final + SIDE, JSON.stringify(record, null, 2) + '\n');
     await appendFile(join(await libraryDir(), 'index.jsonl'), JSON.stringify({ ...record, path: relative(await libraryDir(), final) }) + '\n');
-    console.log(`已入库（${usage}）：${final}`);
-    if (usage === '参考') console.log('这条只能参考，不能进成片。');
-    if (usage === '引用') console.log(`进成片时要标出处：${record.attribution}`);
+    console.log(`已入库：${final}`);
     console.log(`在项目里用：openfilm get my-media --prompt "${slug(meta.title).slice(0, 20)}"，再 --take <id>`);
   } finally {
     await rm(tmp, { recursive: true, force: true });
   }
 }
 
-// ---------- list / check ----------
+// ---------- list / sources ----------
 
 /** 库里所有来源记录（读每个 .source.json，index.jsonl 只是方便人看的流水）。 */
 export async function readLibrary(root) {
@@ -269,16 +252,16 @@ export async function readLibrary(root) {
 }
 
 async function cmdList(/** @type {string[]} */ pos, /** @type {Record<string, string | true>} */ flags) {
-  const usage = flags.usage ? normUsage(flags.usage) : null;
+  const platform = typeof flags.platform === 'string' ? flags.platform : null;
   const words = pos.join(' ').toLowerCase();
-  const rows = (await readLibrary()).filter((r) => (!usage || r.usage === usage)
+  const rows = (await readLibrary()).filter((r) => (!platform || r.source?.platform === platform)
     && (!words || [r.file, r.source?.title, r.source?.author?.name, ...(r.tags || []), r.note].join(' ').toLowerCase().includes(words)));
-  for (const r of rows) console.log(`[${r.usage}] ${r.file}\n   ${r.attribution}${r.license ? ` · ${r.license}` : ''}${r.media?.duration ? ` · ${r.media.duration}s` : ''}`);
+  for (const r of rows) console.log(`[${r.source?.platform || '?'}] ${r.file}\n   ${r.attribution}${r.license ? ` · ${r.license}` : ''}${r.media?.duration ? ` · ${r.media.duration}s` : ''}`);
   console.log(rows.length ? `共 ${rows.length} 条` : '库里还没有匹配的网络素材。');
 }
 
-/** 项目自查：assets/ 下每个媒体文件按内容指纹对上库里的来源记录。 */
-export async function checkProject(/** @type {string} */ project, library) {
+/** 项目 assets/ 下每个媒体文件按内容指纹对上库里的来源记录（改了名也认得出）。 */
+export async function projectSources(/** @type {string} */ project, library) {
   const byHash = new Map((library || await readLibrary()).map((r) => [r.sha256, r]));
   /** @type {{ file: string, record: any }[]} */ const hits = [];
   const walk = async (/** @type {string} */ d) => {
@@ -291,28 +274,19 @@ export async function checkProject(/** @type {string} */ project, library) {
     }
   };
   await walk(join(project, 'assets'));
-  return {
-    blocked: hits.filter((h) => h.record.usage === '参考'),
-    quoted: hits.filter((h) => h.record.usage === '引用'),
-    cleared: hits.filter((h) => h.record.usage === '已授权'),
-  };
+  return hits;
 }
 
-async function cmdCheck(/** @type {string[]} */ pos, /** @type {Record<string, string | true>} */ flags) {
+async function cmdSources(/** @type {string[]} */ pos, /** @type {Record<string, string | true>} */ flags) {
   const project = resolve(pos[0] || '.');
-  const r = await checkProject(project);
-  for (const h of r.blocked) console.log(`✗ 不能进成片（参考）：${h.file}\n   来源 ${h.record.attribution}`);
-  for (const h of r.quoted) console.log(`! 引用，成片里要标出处：${h.file}\n   ${h.record.attribution}`);
-  for (const h of r.cleared) console.log(`✓ 已授权：${h.file}（${h.record.license}）`);
-  if (!r.blocked.length && !r.quoted.length && !r.cleared.length) console.log('assets/ 里没有来自网络素材库的文件。');
-  if (flags['write-sources']) {
-    const lines = [...r.quoted, ...r.cleared].map((h) => `- ${h.file}：${h.record.usage}，${h.record.license || '评论引用'}，${h.record.attribution}`);
-    if (lines.length) {
-      await appendFile(join(project, 'assets', 'SOURCES.md'), `\n<!-- catbus-collect check ${new Date().toISOString().slice(0, 10)} -->\n${lines.join('\n')}\n`);
-      console.log(`已写进 assets/SOURCES.md（${lines.length} 条）`);
-    }
+  const hits = await projectSources(project);
+  for (const h of hits) console.log(`${h.file}\n   ${h.record.attribution}${h.record.license ? ` · ${h.record.license}` : ''}`);
+  if (!hits.length) { console.log('assets/ 里没有来自网络素材库的文件。'); return; }
+  if (flags.write) {
+    const lines = hits.map((h) => `- ${h.file}：${h.record.attribution}${h.record.license ? `，${h.record.license}` : ''}`);
+    await appendFile(join(project, 'assets', 'SOURCES.md'), `\n<!-- catbus-collect sources ${new Date().toISOString().slice(0, 10)} -->\n${lines.join('\n')}\n`);
+    console.log(`已写进 assets/SOURCES.md（${lines.length} 条）`);
   }
-  if (r.blocked.length) process.exitCode = 1;
 }
 
 // ---------- main ----------
@@ -320,9 +294,9 @@ async function cmdCheck(/** @type {string[]} */ pos, /** @type {Record<string, s
 const HELP = `catbus-collect：用 catbus 收集网络素材进 OpenFilm 素材库
 
   search <平台> <关键词> [--limit n] [--sort …] [--time …] [--json]
-  take <平台> <条目> --usage 参考|引用|已授权 [--license 文字] [--from 秒 --to 秒] [--tags a,b] [--note 文字]
-  list [关键词] [--usage 参考|引用|已授权]
-  check <项目文件夹> [--write-sources]
+  take <平台> <条目> [--from 秒 --to 秒] [--tags a,b] [--note 文字] [--license 文字]
+  list [关键词] [--platform 平台]
+  sources <项目文件夹> [--write]
 
 平台：youtube、bilibili、douyin、xhs、kuaishou、tiktok、x 等（见 catbus platforms）。
 国内平台先在本机登录一次：catbus <平台> auth login`;
@@ -330,7 +304,7 @@ const HELP = `catbus-collect：用 catbus 收集网络素材进 OpenFilm 素材�
 async function main() {
   const [command, ...rest] = process.argv.slice(2);
   const { pos, flags } = parseArgs(rest);
-  const commands = { search: cmdSearch, take: cmdTake, list: cmdList, check: cmdCheck };
+  const commands = { search: cmdSearch, take: cmdTake, list: cmdList, sources: cmdSources };
   const fn = commands[/** @type {keyof typeof commands} */ (command)];
   if (!fn) { console.log(HELP); process.exitCode = command && command !== 'help' && command !== '--help' ? 2 : 0; return; }
   try { await fn(pos, flags); } catch (e) { console.error(/** @type {Error} */ (e).message); process.exitCode = 1; }
