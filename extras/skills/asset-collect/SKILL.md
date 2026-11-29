@@ -36,7 +36,7 @@ node $C list 夜景                       # 库里的网络素材，可按 --pla
 node $C sources <项目文件夹> --write     # 列出项目里用到的网络素材和来源，追加到 assets/SOURCES.md
 ```
 
-`take` 做的事：调 `catbus <平台> item download --meta` 下载到临时文件夹 → 分轨的视频和音频用 ffmpeg 合成一个文件（给了 `--from/--to` 就只留这一段，按关键帧剪）→ 放进 `Saved/网络素材/<平台>/<标题>__<平台>-<ID>.mp4` → 旁边写同名 `.source.json`。
+`take` 做的事：调 `catbus <平台> item download --meta` 下载到临时文件夹（catbus 0.3.0 不认 `--meta` 时自动改为不带它下载，再用 `item get` 补标题和作者）→ 分轨的视频和音频用 ffmpeg 合成一个文件（给了 `--from/--to` 就只留这一段，按关键帧剪）→ 放进 `Saved/网络素材/<平台>/<标题>__<平台>-<ID>.mp4` → 旁边写同名 `.source.json`。
 
 来源记录（`.source.json`）：
 
@@ -60,7 +60,7 @@ node $C sources <项目文件夹> --write     # 列出项目里用到的网络�
 
 1. **选题和研究**（kb-explainer 第 1、2 步）：`search` 看同题视频的标题、播放量，找角度；需要时用 catbus 直接导出评论区（`catbus <平台> comment list <条目> --all -o jsonl`），整理观众真正问的问题，写进 `research.md`，挂链接。
 2. **背景实拍与水印处理**：按 `shotlist.json` 每段的 `background.query` 搜索，挑画面干净、少字幕、镜头稳的；用 `--from/--to` 只取需要的一段（背景一般 10 到 30 秒够用），`--tags` 写上画面内容，下次直接 `list` 或 `openfilm get my-media` 找。`background.source` 填入库后的文件名。
-   - **水印现状**：抖音、小红书经 `catbus` 下载的是无平台角标的原流；B 站部分稿件在左上/右上角自带 `UP主 | bilibili` 烧录水印。本工具不做破坏画质的 AI 抹除重编码——入库后用 `openfilm look <素材>` 看一眼：角落小水印在 `film.html` 里用 CSS 轻微放大裁边（如 `scale: 1.12` 或调整 `object-position`）即可推出画面外；水印压在画面中间的直接换一条。
+   - **水印现状**：抖音、小红书经 `catbus` 下载的是无平台角标的原流；B 站部分稿件在左上/右上角自带 `UP主 | bilibili` 烧录水印。本工具不做破坏画质的 AI 抹除重编码——入库后用 `openfilm look <素材>` 看一眼：角落小水印在 `film.html` 里把这条视频的框放得比画面大一点、超出部分自然裁掉（如 `left: -115px; top: -65px; width: 2150px; height: 1210px`，四边各裁约 6%；配合 `object-position` 往水印的反方向偏），就能推出画面外。不要在片段的 style 里写静态 `scale` 或 `transform`：OpenFilm 只允许用框的位置和大小摆放片段，这类写法会报错；`kb-push` 动画里的 `scale` 不受影响；水印压在画面中间的直接换一条。
 3. **产品演示、证据画面**：讲某个工具时，下载它官方的演示视频，截需要的几秒做证据窗。
 4. **拆参考片**：下载同类爆款，交给 rea-video 等工具拆结构和节奏。
 5. **交付前**：跑 `sources <项目> --write`，来源统一记进 `assets/SOURCES.md`。

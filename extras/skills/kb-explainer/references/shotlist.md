@@ -7,7 +7,7 @@
   "style": "amber-film",
   "ratio": "16:9",
   "sections": [
-    { "id": "S3", "role": "why", "title": "为什么它记不住你", "title_en": "WHY THE CHATBOT FORGETS" }
+    { "id": "S3", "role": "why", "title": "为什么它记不住你" }
   ],
   "beats": [
     {
@@ -27,9 +27,9 @@
 ```
 
 字段：
-- `role`：`hook` / `brand` / `preview` / `channel` / `why` / `body` / `steps` / `conclusion` / `cta`，对应 SKILL.md 的叙事骨架。
+- `role`：`hook` / `why` / `channel` / `body` / `steps` / `conclusion` / `cta`，对应 SKILL.md 的叙事骨架。
 - `component`：`references/components.md` 里的名字；新组件先加进那份清单。
-- `cues`：动画落在哪个词上。配音后按这个词的时间戳设 `data-in` 等属性，画面和声音对得上。
+- `cues`：动画落在哪个词上。配音后从这一片的 `.vtt` 逐字时间戳读出这个词的时间，设 `data-in` 等属性，偏差压在 0.2 秒内。
 - `background`：这段用什么背景视频。相邻几段可以共用一条，换章节时再换。
 - `assets`：要用的真实素材，如
   `{ "type": "web-screenshot", "url": "https://…", "focus": "标题和第一段" }`、
