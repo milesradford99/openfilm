@@ -1,0 +1,18 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="amber.css">
+<style>
+.row { position: absolute; top: 380px; left: 200px; right: 200px; display: flex; justify-content: space-between; }
+.n { width: 440px; text-align: center; }
+.n .kb-big { font-size: 160px; font-family: var(--f-mono); font-weight: 700; }
+.n .kb-big small { font-size: 70px; }
+.n p { margin: 18px 0 0; font-size: 36px; font-weight: 700; }
+.n + .n { border-left: 2px solid var(--card-line); }
+</style></head>
+<body data-duration="4.5">
+<!-- 结果数字卡：2 到 3 个数字并排滚动到位。改 data-to、单位和下面一行字。数字就是主角，不加标题。 -->
+<div class="row">
+  <div class="n" data-in="0.2"><div class="kb-big"><span data-count="0.3" data-to="3">0</span><small>份</small></div><p>研究</p></div>
+  <div class="n" data-in="0.8"><div class="kb-big"><span data-count="0.9" data-to="1.5" data-decimals="1">0</span><small>万人</small></div><p>样本</p></div>
+  <div class="n" data-in="1.4"><div class="kb-big"><span data-count="1.5" data-to="27">0</span><small>%</small></div><p>风险变化</p></div>
+</div>
+<script type="module">import { mount } from './amber.js'; mount();</script>
+</body></html>

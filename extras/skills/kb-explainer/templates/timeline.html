@@ -1,0 +1,18 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="amber.css">
+<style>
+.track { position: absolute; left: 200px; right: 200px; top: 560px; height: 4px; background: rgba(255,181,71,.2); }
+.track i { position: absolute; inset: 0; background: var(--amber); transform-origin: left; scale: var(--strike, 0) 1; }
+.node { position: absolute; top: 520px; width: 320px; margin-left: -160px; text-align: center; }
+.node::before { content: ""; display: block; width: 26px; height: 26px; margin: 26px auto 0; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 8px rgba(255,181,71,.2); }
+.node b { position: absolute; top: -70px; left: 0; right: 0; font: 700 44px var(--f-mono); color: var(--amber); }
+.node span { display: block; margin-top: 30px; font-size: 36px; font-weight: 700; }
+</style></head>
+<body data-duration="5.5">
+<!-- 时间节点条：一条线从左画到右，经过时点亮节点。节点的 left 按 200px 到 1720px 均分。 -->
+<div class="track"><i data-strike="0.2" style="display:block"></i></div>
+<div class="node" style="left: 300px" data-in="0.4"><b>2019</b><span>首次发现</span></div>
+<div class="node" style="left: 773px" data-in="1.4"><b>2021</b><span>大样本验证</span></div>
+<div class="node" style="left: 1247px" data-in="2.4"><b>2023</b><span>FDA 警示</span></div>
+<div class="node" style="left: 1620px" data-in="3.4"><b>今天</b><span>还在用</span></div>
+<script type="module">import { mount } from './amber.js'; mount();</script>
+</body></html>

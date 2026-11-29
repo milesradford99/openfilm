@@ -38,6 +38,7 @@ export const ready = () => Promise.all([document.fonts.ready,
 /**
  * 通用驱动：页面里的元素只写属性，不写脚本。
  *   data-in="0.6"        0.6 秒淡入上移；data-pop 加上就是弹出
+ *   data-instant         第 0 帧就完整显示（开头页用，平台常拿首帧做封面）；可以再配 data-out
  *   data-out="3.2"       3.2 秒前淡出
  *   data-stamp="2.1"     2.1 秒砸下的印章
  *   data-strike="1.4"    1.4 秒划掉（元素需带 class="kb-strike"）
@@ -49,6 +50,7 @@ export function mount() {
   const num = (el, k) => Number(el.dataset[k]);
   /* 元素只查一次；每帧只算样式 */
   const ins = els('[data-in]'), stamps = els('[data-stamp]'), strikes = els('[data-strike]'), counts = els('[data-count]');
+  const instant = els('[data-instant]');
   const outs = els('[data-out]'), outOnly = outs.filter((el) => !el.hasAttribute('data-in') && !el.hasAttribute('data-stamp'));
   window.film = {
     duration: Number(document.body.dataset.duration) || undefined,
@@ -56,6 +58,7 @@ export function mount() {
     frame(t) {
       /* 只写了 data-out 的元素先回到不透明，往回拖时间轴也画出同一帧 */
       for (const el of outOnly) el.style.opacity = '1';
+      for (const el of instant) { el.style.opacity = '1'; el.style.translate = '0 0'; el.style.scale = '1'; }
       for (const el of ins) enter(el, t, num(el, 'in'), el.hasAttribute('data-pop') ? { y: 0, scale: .6, back: true } : {});
       for (const el of stamps) stamp(el, t, num(el, 'stamp'));
       for (const el of strikes) strike(el, t, num(el, 'strike'));
