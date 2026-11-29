@@ -191,7 +191,13 @@ async function cmdTake(/** @type {string[]} */ pos, /** @type {Record<string, st
 
   const tmp = await mkdtemp(join(tmpdir(), 'catbus-collect-'));
   try {
-    const env = await runCatbus([platform, 'item', 'download', item, '--dir', tmp, '--meta']);
+    let env = await runCatbus([platform, 'item', 'download', item, '--dir', tmp, '--meta']);
+    let usedMetaFlag = true;
+    if (!env.ok && env.error?.code === 'USAGE' && /--meta/.test(env.error?.message || '')) {
+      /* catbus 0.3.0 的 item download 尚无 --meta 选项：回退为不带 --meta 下载，再尽量用 item get 补元信息 */
+      usedMetaFlag = false;
+      env = await runCatbus([platform, 'item', 'download', item, '--dir', tmp]);
+    }
     if (!env.ok) throw failEnvelope(env);
     const metaFile = (await readdir(tmp)).find((f) => f.endsWith('.json'));
     /** @type {any} */ let meta = {};
@@ -199,6 +205,11 @@ async function cmdTake(/** @type {string[]} */ pos, /** @type {Record<string, st
       const raw = JSON.parse(await readFile(join(tmp, metaFile), 'utf8'));
       meta = raw?.data && !Array.isArray(raw.data) ? raw.data : raw;
       await rm(join(tmp, metaFile));
+    } else if (!usedMetaFlag) {
+      try {
+        const got = await runCatbus([platform, 'item', 'get', item]);
+        if (got.ok && got.data && !Array.isArray(got.data)) meta = got.data;
+      } catch { /* best-effort */ }
     }
     const id = String(meta.id || item).replace(/^.*[/=]/, '');
     const dest = join(await libraryDir(), platform);
