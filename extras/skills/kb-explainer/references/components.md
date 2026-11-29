@@ -45,6 +45,13 @@
 | 对比 | `compare.html` | 旧说法划掉，新说法立住 |
 | 解释 | `explain.html` | 几条逐条划掉、盖章，右边给出比喻 |
 
+## 实拍图文
+
+| 组件 | 文件 | 用在哪 |
+|---|---|---|
+| 实拍加要点 | `photo-points.html` | 讲具体实验、现象、文物：左边清晰实拍画框缓推，右边 2 到 3 条要点 |
+| 实拍加机制图 | `photo-mechanism.html` | 左边现象的实拍，右边一张会动的机制图（例子是天平），演示 `mount(extra)` 自定义动画 |
+
 ## 证据与收尾
 
 | 组件 | 文件 | 用在哪 |
@@ -68,4 +75,7 @@
   - 动作：`data-strike` 划掉、`data-stamp` 盖章、`data-draw` 画线（SVG 线条写 `pathLength="1"`）、`data-grow` 长出来、`data-count` + `data-to` 数字滚动
   - 文字特效：`data-type` 打字机、`data-scramble` 乱码解码、`data-swap` 词语轮换
   - 镜头和状态：`data-keys` 关键帧 CSS 变量（推拉、聚光灯）、`data-steps` 状态机、`data-path` + `data-along` 沿路径走
+  - 画框和排版：`data-push` 实拍画框缓推，`data-fit` 单行不折行、放不下自动缩字号
   - 其他：`data-icon` 图标，`data-dur` 改时长，`data-linear` 匀速
+- 自定义动画：`mount((t) => { … })`，每帧在内置动作之后调用（见 `design-system.md`）。
+- 每镜最后一个动作开始后至少停 2 秒再切（`pacing.md`）。

@@ -11,6 +11,7 @@
   --safe-x: 160px;       /* 左右边距 */
   --safe-bottom: 180px;  /* 底部留给字幕 */
   --r-card: 6px; --r-pill: 999px;
+  --r-photo: 6px;       /* 实拍画框圆角 */
   --shadow-text: 0 2px 30px rgb(0 0 0 / .35);   /* 只够托住字，不做“发光” */
   --line: 2px;           /* 细线：坐标轴、引线、分隔线 */
   --line-bold: 4px;      /* 粗线：数据线、强调线 */
@@ -64,6 +65,14 @@ svg { overflow: visible; }
 .kb-window img, .kb-window video { display: block; width: 100%; height: calc(100% - 44px); object-fit: cover; object-position: top; }
 .kb-hl { position: absolute; border: var(--line) solid var(--c-accent); border-radius: 4px; }
 
+/* ---------- 实拍画框（图文混排） ---------- */
+/* 具象内容（实验、文物、现场）放进画框，和右边的要点或机制图并排。画框配 data-push 整镜缓推。
+   主题可选提供 --photo-filter 给画框里的照片调色（不写就是原色）。 */
+.kb-photo { position: absolute; overflow: hidden; border-radius: var(--r-photo); background: var(--card-bg); }
+.kb-photo img, .kb-photo video { display: block; width: 100%; height: 100%; object-fit: cover; filter: var(--photo-filter, none); scale: var(--push, 1); transform-origin: var(--push-at, 50% 50%); }
+/* 角标：年份、地点、出处，一行，压在画框左下角 */
+.kb-corner { position: absolute; left: var(--s-3); bottom: var(--s-3); padding: 6px 14px; border-radius: 4px; font: 500 var(--t-label) var(--f-label); letter-spacing: .06em; color: var(--c-text); background: rgb(var(--ink-rgb) / .6); }
+
 /* ---------- 动作 ---------- */
 .kb-strike { position: relative; }
 /* 划线默认从文字左端开始；前面有圆点等装饰的页面自己覆盖 --strike-skip */
@@ -76,6 +85,8 @@ svg { overflow: visible; }
 .kb-stroke.warn { stroke: var(--c-warn); }
 .kb-stroke.text { stroke: var(--c-text); }
 /* 图标：kb.js 的 icon() 填进 <i data-icon="名字">，线性图标，颜色跟文字 */
+/* 单行锚点：不折行，kb.js 放不下时缩字号 */
+[data-fit] { white-space: nowrap; }
 [data-icon] { display: inline-flex; width: 1em; height: 1em; font-style: normal; }
 [data-icon] svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 /* 打字机光标 */

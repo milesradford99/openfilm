@@ -137,6 +137,19 @@ export function grain(el, t) { const turb = el.querySelector('feTurbulence'); if
 export const ready = () => Promise.all([document.fonts.ready,
   ...[...document.images].map((img) => img.complete ? null : new Promise((r) => { img.onload = img.onerror = r; }))]);
 
+/** 单行锚点放不下时缩小字号。只在字体加载后算一次，不随 t 变化，所以不影响确定性。
+ *  量的是文字本身的宽度（临时设成 max-content），scale、translate 这些不影响它。 */
+export function fit(el) {
+  el.style.whiteSpace = 'nowrap';
+  const cs = getComputedStyle(el);
+  const max = Number(el.dataset.fit) || el.parentElement.clientWidth - parseFloat(cs.marginLeft) - parseFloat(cs.marginRight);
+  const keep = el.style.width; el.style.width = 'max-content';
+  const w = el.offsetWidth; el.style.width = keep;
+  if (!max || w <= max) return;
+  const size = parseFloat(cs.fontSize);
+  el.style.fontSize = `${Math.max(size * 0.6, size * max / w).toFixed(1)}px`;
+}
+
 /** 把 data-split 的文字拆成一个个 span（按字或按词），供 data-stagger 逐个入场 */
 function split(el) {
   const mode = el.dataset.split || 'char', text = el.textContent;
@@ -166,9 +179,15 @@ function split(el) {
  *   data-path="1.0" data-along="#p1"   沿 SVG 路径走（路径坐标按页面像素写）；data-turn 让它跟着转向
  *   data-icon="brain"        填入线性图标（icons.js 里的名字）
  *   data-dur="3.4"           改上面任一动作的时长（秒）；data-linear 让划线、画线匀速
+ *   data-push / data-push="1.04,1.12"  实拍画框缓推：整镜匀速从第一个比例放大到第二个（设 --push）
+ *   data-fit / data-fit="720"  单行锚点：不折行，放不下就缩小字号（宽度默认取父元素减去自身左右 margin，最多缩到 60%）
  * 页面的 film.duration 写在 <body data-duration="5">。
+ *
+ * mount(extra)：要在 data-* 之外加一点自定义动画（天平偏转、摆锤、图片缓推）时传一个函数，
+ * 每帧在内置动作算完之后调用 extra(t)。它也只能用 t 算画面，可以用本文件导出的 lerp、prog、easeOut 这些纯函数。
+ *   mount((t) => { arm.style.rotate = `${lerp(0, -8, easeInOut(prog(t, 1.2, .8)))}deg`; });
  */
-export function mount() {
+export function mount(extra) {
   const els = (sel) => [...document.querySelectorAll(sel)];
   const num = (el, k) => Number(el.dataset[k]);
   const dur = (el, opts = {}) => (el.dataset.dur ? { ...opts, dur: Number(el.dataset.dur) } : opts);
@@ -190,9 +209,11 @@ export function mount() {
   const steps = els('[data-steps]'), paths = els('[data-path]'), grains = els('[data-grain]');
   const instant = els('[data-instant]');
   const outs = els('[data-out]'), outOnly = outs.filter((el) => !el.hasAttribute('data-in') && !el.hasAttribute('data-stamp'));
+  const fits = els('[data-fit]'), pushes = els('[data-push]');
+  const total = Number(document.body.dataset.duration) || 5;
   window.film = {
     duration: Number(document.body.dataset.duration) || undefined,
-    ready: ready(),
+    ready: ready().then(() => { for (const el of fits) fit(el); }),
     frame(t) {
       for (const el of outOnly) el.style.opacity = '1';
       for (const el of instant) { el.style.opacity = '1'; el.style.translate = '0 0'; el.style.scale = '1'; }
@@ -209,7 +230,10 @@ export function mount() {
       for (const el of steps) { const at = list(el.dataset.steps).filter((s) => t >= s).length; el.dataset.at = String(at); }
       for (const el of paths) { const p = document.querySelector(el.dataset.along); if (p) along(el, p, (el.hasAttribute('data-linear') ? (x) => x : easeInOut)(prog(t, num(el, 'path'), Number(el.dataset.dur) || 1.2))); }
       for (const el of grains) grain(el, t);
+      for (const el of pushes) { const [a = 1.04, b = 1.12] = el.dataset.push ? list(el.dataset.push) : []; el.style.setProperty('--push', lerp(a, b, clamp(t / total)).toFixed(4)); }
       for (const el of outs) leave(el, t, num(el, 'out'), dur(el));
+      if (typeof extra === 'function') extra(t);
     },
   };
+  return window.film;
 }

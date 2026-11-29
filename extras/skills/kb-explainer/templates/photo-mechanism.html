@@ -1,0 +1,43 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+/* 左 7 栏实拍画框，右边一张会动的机制图（这里是天平）。 */
+.ph { left: var(--grid-x); top: 200px; width: 940px; height: 620px; }
+.mech { position: absolute; inset: 0; }
+.mech svg { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+.mech text { font: 500 var(--t-small) var(--f-body); fill: var(--c-dim); text-anchor: middle; }
+.top { position: absolute; left: 1240px; top: 230px; }
+.res { position: absolute; left: 1240px; top: 760px; font-size: var(--t-h2); }
+</style></head>
+<body data-duration="6">
+<!-- 实拍加机制图：左边是现象的实拍，右边用一张简化的 SVG 让机制在画面里发生。
+     这一页演示 mount(extra)：入场、画线这些照常写 data-*，天平的偏转是自定义动画，
+     写在传给 mount 的函数里，每帧在内置动作之后调用，画面只取决于 t。
+     换成别的机制（摆锤、齿轮、水位）时，保留画框，把右边的 SVG 和 extra 函数换掉。 -->
+<div class="kb-photo ph" data-in="0" data-fx="fade" data-push="1.04,1.1">
+  <img src="assets/photo.jpg" alt="">
+  <div class="kb-corner" data-in="0.5">煅烧金属</div>
+</div>
+<div class="kb-label top" data-in="0.6">称一称</div>
+<div class="mech" data-in="0.9" data-fx="fade">
+  <svg>
+    <path class="kb-stroke faint" pathLength="1" data-draw="0.9" d="M1500 380 L 1500 700 M 1420 700 L 1580 700"/>
+    <g class="beam"><path class="kb-stroke text" d="M1300 380 L 1700 380"/><circle cx="1500" cy="380" r="7" style="fill: var(--c-text)"/></g>
+    <g class="pan l"><path class="kb-stroke text" d="M0 0 L -60 120 M 0 0 L 60 120 M -80 120 Q 0 160 80 120"/><text y="200">煅烧前</text></g>
+    <g class="pan r"><path class="kb-stroke text" d="M0 0 L -60 120 M 0 0 L 60 120 M -80 120 Q 0 160 80 120"/><text y="200">煅烧后</text></g>
+  </svg>
+</div>
+<div class="res kb-white" data-fit data-in="3.4">反而<span class="kb-accent">变重</span></div>
+<script type="module">
+import { mount, lerp, easeInOut, prog } from './kb.js';
+const beam = document.querySelector('.beam'), left = document.querySelector('.pan.l'), right = document.querySelector('.pan.r');
+const X = 1500, Y = 380, ARM = 200;
+mount((t) => {
+  // 2.4 秒起用 1 秒偏转 8 度，右盘下沉
+  const a = lerp(0, 8, easeInOut(prog(t, 2.4, 1.0))), r = a * Math.PI / 180;
+  const dx = ARM * Math.cos(r), dy = ARM * Math.sin(r);
+  beam.setAttribute('transform', `rotate(${a} ${X} ${Y})`);
+  left.setAttribute('transform', `translate(${X - dx} ${Y - dy})`);
+  right.setAttribute('transform', `translate(${X + dx} ${Y + dy})`);
+});
+</script>
+</body></html>

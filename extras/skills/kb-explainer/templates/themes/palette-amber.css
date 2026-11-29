@@ -18,4 +18,5 @@
   --grain: .05;
   /* film.html 里背景视频 .kb-bg 的滤镜：重虚化让实拍只当质感，不和前景抢 */
   --bg-filter: blur(10px) saturate(.55) brightness(.8) sepia(.12);
+  --photo-filter: saturate(.8) sepia(.1);           /* 可选：画框里清晰照片的调色 */
 }

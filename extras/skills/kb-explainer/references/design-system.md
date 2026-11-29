@@ -29,14 +29,22 @@
 
 动效默认 `motion-calm`（沉稳）；快讯、测评类换 `motion-snappy`（利落）。配色和字体也可以交叉搭配，比如琥珀配黑体。
 
-**背景视频的滤镜**：画面页在 iframe 里，碰不到下层的背景视频，所以 `film.html` 的 `<style>` 里要手抄当前配色的 `--bg-filter`（在 `palette-*.css` 里）：
+**背景视频的滤镜**：画面页在 iframe 里，碰不到下层的背景视频，所以 `film.html` 的 `<style>` 里要手抄当前配色的 `--bg-filter`（在 `palette-*.css` 里）。换主题时这一行最容易忘改，跑 `node scripts/check-design.mjs <项目文件夹>` 会提示不一致：
 
 ```css
 .kb-bg { object-fit: cover; filter: blur(10px) saturate(.55) brightness(.8) sepia(.12); } /* 琥珀胶片 */
 @keyframes kb-push { from { scale: 1.04 } to { scale: 1.1 } }
 ```
 
-背景视频：`<video src="assets/bg/xxx.mp4#t=…" class="kb-bg" muted style="animation: kb-push var(--clip-length) linear both">`。重虚化之后实拍只是质感，不和前景抢；起始放大到 1.04，避免虚化后边缘露黑。没有视频时用 16:9 静态摄影图，写法一样。
+背景视频：`<video src="assets/bg/xxx.mp4#t=…" class="kb-bg" muted style="animation: kb-push var(--clip-length) linear both">`。重虚化之后实拍只是质感，不和前景抢；起始放大到 1.04，避免虚化后边缘露黑。
+
+没有视频时用 16:9 静态摄影图，时长也写在 `#t=` 里（从第几秒到第几秒），不用 `dur` 属性：
+
+```html
+<img src="assets/bg/xxx.jpg#t=0,5" class="kb-bg" style="animation: kb-push var(--clip-length) linear both">
+```
+
+**具象内容放进画框**：背景重虚化之后看不清具体东西。要让观众看清一个实验、一件文物、一个现场，用 `photo-points.html` 或 `photo-mechanism.html`：清晰的照片放在 `.kb-photo` 画框里，`data-push` 整镜缓推，`.kb-corner` 角标写年份或出处。
 
 遮罩 `mask.html` 铺满全片，放在背景视频的上一条轨，`#t=` 写全片秒数。它读主题的遮罩 token，会自动换色，并带一层每 1/12 秒换一次的胶片颗粒。
 
@@ -54,6 +62,7 @@
 8. **动效克制**：默认 `rise`，文字从一条看不见的基线里升出来，指数缓出。弹出（pop）和砸下（slam）只给全片最重要的一两个瞬间。
 9. **克制文字**：画面只放锚点，一页不超过 20 个字，不加英文副标题（见 `writing.md`）。
 10. **安全区**：底部 180px 留给字幕，任何元素不进入；不出画，不互相重叠。
+11. **停留**：每镜最后一个动作开始后至少停 2 秒再切（短镜头留 40%），见 `pacing.md`。
 
 ## token 一览
 
@@ -61,7 +70,7 @@
 
 | 类别 | token |
 |---|---|
-| 配色 | `--palette` 名字；`--ink-rgb` 底色、`--accent-rgb` 重点色（都写成 `R G B`，方便 `rgb(var(--accent-rgb) / .2)`）；`--c-accent`、`--c-text`、`--c-dim`、`--c-faint`（细线、未选中）、`--c-warn`（只用于否定）、`--c-ok`；`--big-fill`；`--card-bg`、`--card-line` |
+| 配色 | `--palette` 名字；（可选 `--photo-filter`：画框里清晰照片的调色）`--ink-rgb` 底色、`--accent-rgb` 重点色（都写成 `R G B`，方便 `rgb(var(--accent-rgb) / .2)`）；`--c-accent`、`--c-text`、`--c-dim`、`--c-faint`（细线、未选中）、`--c-warn`（只用于否定）、`--c-ok`；`--big-fill`；`--card-bg`、`--card-line` |
 | 遮罩 | `--mask-tint` 染色、`--mask-top` / `--mask-mid` / `--mask-bottom` 上中下的压暗程度、`--vignette` 暗角、`--grain` 颗粒、`--bg-filter` 背景视频滤镜 |
 | 字体 | `--type` 名字；`--f-display` 标题、`--f-body` 正文、`--f-label` 标签和序号、`--f-mono`、`--f-num` 大数字；`--w-display`、`--w-num` 字重；`--display-track` 大字字距；`--display-scale` 这款字偏小时放大 |
 | 动效 | `--m-fx` 默认入场方式、`--m-in` 入场时长、`--m-y` 位移、`--m-pop` / `--m-back` 弹出、`--m-stagger` 逐个入场的间隔 |
@@ -81,9 +90,10 @@
 
 1. 从 `templates/_blank.html` 开始，一镜一页，`<body data-duration="秒">`。
 2. 只用 token：颜色 `var(--c-…)`、字体 `var(--f-…)`、字号 `var(--t-…)`、间距 `var(--s-…)`。不写 `#hex`、`rgb(数字)` 和字体名，否则换主题时它不会跟着变。要浅色叠加用 `color-mix(in srgb, var(--c-text) 8%, transparent)` 或 `rgb(var(--accent-rgb) / .1)`。
-3. 动画只写 `data-*` 属性（见 `kb.js` 里 `mount()` 的注释）。实在要特殊动画，就在页面里写自己的 `frame(t)`，只用 `kb.js` 导出的纯函数，画面只取决于 t。
-4. 带 `data-in` 的元素会被引擎设置 `translate`、`scale`、`clip-path`，布局不要靠这几个属性（用 `left`、`top`、`margin`）。
-5. 跑 `check-design.mjs`，换三套主题各 `openfilm look` 一次，再把它加进 `components.md` 的清单。
+3. 动画只写 `data-*` 属性（见 `kb.js` 里 `mount()` 的注释）。实在要特殊动画（天平偏转、摆锤、齿轮），把函数传给 `mount`：`mount((t) => { … })`，它每帧在内置动作之后调用，只能用 t 和 `kb.js` 导出的纯函数（`lerp`、`prog`、`easeInOut`…）算画面。例子见 `photo-mechanism.html`。
+4. 单行锚点加 `data-fit`：不折行，放不下自动缩字号；在组件注释里写上建议字数。
+5. 带 `data-in` 的元素会被引擎设置 `translate`、`scale`、`clip-path`，布局不要靠这几个属性（用 `left`、`top`、`margin`）。
+6. 跑 `check-design.mjs`，换三套主题各 `openfilm look` 一次，再把它加进 `components.md` 的清单。
 
 ### 加图标
 

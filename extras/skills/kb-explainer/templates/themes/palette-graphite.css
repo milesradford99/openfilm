@@ -17,4 +17,5 @@
   --vignette: .5;
   --grain: .03;
   --bg-filter: blur(10px) saturate(.4) brightness(.75) hue-rotate(-8deg);
+  --photo-filter: saturate(.7) brightness(.95);     /* 可选：画框里清晰照片的调色 */
 }

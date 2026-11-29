@@ -8,11 +8,11 @@
 .c > * { width: fit-content; }
 </style></head>
 <body data-duration="2.5">
-<!-- 章节过场：序号、一行小字说第几部分、一行大字说这一章讲什么。左对齐到网格。 -->
+<!-- 章节过场：序号、一行小字说第几部分、一行大字说这一章讲什么（建议 10 个字以内，data-fit 会防折行）。左对齐到网格。 -->
 <div class="c">
   <div class="no kb-index" data-in="0">02</div>
   <div class="a" data-in="0.15">用法二</div>
-  <div class="b kb-white" data-in="0.35">学会你的<span class="kb-accent">口吻</span></div>
+  <div class="b kb-white" data-fit="1600" data-in="0.35">学会你的<span class="kb-accent">口吻</span></div>
 </div>
 <script type="module">import { mount } from './kb.js'; mount();</script>
 </body></html>

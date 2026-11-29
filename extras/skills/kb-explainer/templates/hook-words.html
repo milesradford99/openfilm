@@ -5,10 +5,10 @@
 .h .sep { margin: 0 .22em; font-weight: 300; color: var(--c-faint); text-shadow: none; }
 </style></head>
 <body data-duration="4">
-<!-- 钩子大字：一行小标签交代对象，下面 2 到 3 个关键词一字排开，左对齐到网格。
+<!-- 钩子大字：一行小标签交代对象，下面 2 到 3 个关键词一字排开，左对齐到网格（合计建议 8 个字以内，data-fit 会防折行）。
      只有最后（最要命）的那个词用 .kb-big 上重点色，其余白字。开头第一页的小标签用 data-instant，第 0 帧就有字。 -->
 <div class="kb-head left" style="top:410px" data-instant><b>做内容的人</b></div>
-<div class="h">
+<div class="h" data-fit="1600">
   <span class="kb-white" data-in="0.4">选题</span><span class="sep kb-white" data-in="0.6" data-fx="fade">/</span><span class="kb-white" data-in="0.8">文案</span><span class="sep kb-white" data-in="1.0" data-fx="fade">/</span><span class="kb-big" data-in="1.2">封面</span>
 </div>
 <script type="module">import { mount } from './kb.js'; mount();</script>

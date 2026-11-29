@@ -1,20 +1,21 @@
 <!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
 <style>
 .row { position: absolute; left: var(--grid-x); right: var(--grid-x); top: 420px; display: flex; align-items: flex-start; }
-.step { flex: 1; }
+.step { flex: 1; min-width: 0; }
 .step .top { display: flex; align-items: center; gap: 20px; }
 /* 每步上方一根线，线随讲述画到下一步 */
 .step .top i { flex: 1; height: var(--line); background: var(--c-faint); position: relative; }
 .step .top i::after { content: ""; position: absolute; inset: 0; background: var(--c-accent); transform-origin: left; scale: var(--draw, 0) 1; }
-.step span { display: block; margin-top: 30px; font-size: calc(var(--t-h1) * var(--display-scale)); }
+.step span { display: block; margin: 30px var(--s-4) 0 0; font-size: calc(var(--t-h1) * var(--display-scale)); }
 .step:last-child .top i { display: none; }
 </style></head>
 <body data-duration="5">
-<!-- 三段流程：序号 → 一根线画到下一步 → 下一步。最多 4 步。最后一步用 .kb-accent 收尾。 -->
+<!-- 三段流程：序号 → 一根线画到下一步 → 下一步。最多 4 步。最后一步用 .kb-accent 收尾。
+     每步建议 3 步时 6 个字、4 步时 4 个字以内；data-fit 保证不折行，放不下会自动缩小字号。 -->
 <div class="row">
-  <div class="step"><div class="top"><b class="kb-index on" data-in="0.2">01</b><i data-draw="0.9" data-dur=".6"></i></div><span class="kb-white" data-in="0.3">收集</span></div>
-  <div class="step"><div class="top"><b class="kb-index on" data-in="1.4">02</b><i data-draw="2.1" data-dur=".6"></i></div><span class="kb-white" data-in="1.5">筛选</span></div>
-  <div class="step"><div class="top"><b class="kb-index on" data-in="2.6">03</b></div><span class="kb-white kb-accent" data-in="2.7">成片</span></div>
+  <div class="step"><div class="top"><b class="kb-index on" data-in="0.2">01</b><i data-draw="0.9" data-dur=".6"></i></div><span class="kb-white" data-fit data-in="0.3">收集</span></div>
+  <div class="step"><div class="top"><b class="kb-index on" data-in="1.4">02</b><i data-draw="2.1" data-dur=".6"></i></div><span class="kb-white" data-fit data-in="1.5">筛选</span></div>
+  <div class="step"><div class="top"><b class="kb-index on" data-in="2.6">03</b></div><span class="kb-white kb-accent" data-fit data-in="2.7">成片</span></div>
 </div>
 <script type="module">import { mount } from './kb.js'; mount();</script>
 </body></html>

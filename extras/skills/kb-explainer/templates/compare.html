@@ -9,9 +9,10 @@
 .div { position: absolute; left: 960px; top: 330px; width: var(--line); height: 300px; background: var(--c-faint); transform-origin: top; scale: 1 var(--draw, 0); }
 </style></head>
 <body data-duration="5">
-<!-- 对比：左边旧说法（变暗、被划掉），中间一根细线，右边新说法（白字，标签带重点色短线）。不用卡片。 -->
-<div class="col a"><div class="kb-label" data-in="0.1">以前</div><div class="big kb-white kb-strike" data-in="0.25" data-strike="2.4">每天八杯水</div></div>
+<!-- 对比：左边旧说法（变暗、被划掉），中间一根细线，右边新说法（白字，标签带重点色短线）。不用卡片。
+     每边一句锚点，建议 6 个字以内；data-fit 保证不折行，放不下会自动缩小字号。 -->
+<div class="col a"><div class="kb-label" data-in="0.1">以前</div><div class="big kb-white kb-strike" data-fit data-in="0.25" data-strike="2.4">每天八杯水</div></div>
 <div class="div" data-draw="0.9"></div>
-<div class="col b"><div class="kb-label" data-in="1.2">现在</div><div class="big kb-white" data-in="1.35">渴了<span class="kb-accent">再喝</span></div></div>
+<div class="col b"><div class="kb-label" data-in="1.2">现在</div><div class="big kb-white" data-fit data-in="1.35">渴了<span class="kb-accent">再喝</span></div></div>
 <script type="module">import { mount } from './kb.js'; mount();</script>
 </body></html>
