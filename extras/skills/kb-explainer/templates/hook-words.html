@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="amber.css">
+<style>
+.row { position: absolute; top: 440px; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 90px; }
+.row .kb-big { font-size: 150px; }
+</style></head>
+<body data-duration="4">
+<!-- 钩子大字：顶部小标题 + 2 到 3 个关键词横排。改字和 data-in 时间即可。开头第一页的小标题用 data-instant，第 0 帧就有字。 -->
+<div class="kb-head mid" data-instant><b>做内容的人</b></div>
+<div class="row">
+  <span class="kb-big" data-in="0.5">选题</span><span class="kb-dot" data-in="0.7" data-pop></span>
+  <span class="kb-big" data-in="0.9">文案</span><span class="kb-dot" data-in="1.1" data-pop></span>
+  <span class="kb-big" data-in="1.3">封面</span>
+</div>
+<script type="module">import { mount } from './amber.js'; mount();</script>
+</body></html>
