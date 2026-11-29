@@ -26,6 +26,6 @@
 
 写法约定：
 - 克制：画面只放锚点，不加英文副标题和说明小字，一页不超过 20 个字（见 `references/writing.md`）。
-- `<body data-duration="秒">`；元素用 `data-in`、`data-instant`（第 0 帧就显示）、`data-out`、`data-pop`、`data-stamp`、`data-strike`、`data-count`/`data-to` 标时间（见 `amber.js` 的 `mount`）。
+- `<body data-duration="秒">`；元素用 `data-in`、`data-instant`（第 0 帧就显示）、`data-out`、`data-pop`、`data-stamp`、`data-strike`、`data-count`/`data-to` 标时间，`data-dur` 改动作时长，`data-linear` 让划线匀速（见 `amber.js` 的 `mount`）。
 - 时间从页面自己的 0 秒算；配音后按 shotlist 的 `cues` 对齐到词。
 - 需要特殊动画时可以在页面里写自己的 `frame(t)`，但仍只用 `amber.js` 里的纯函数，画面只取决于 t。

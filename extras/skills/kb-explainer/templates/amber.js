@@ -25,7 +25,7 @@ export function stamp(el, t, start, { dur = 0.25, rotate = -8 } = {}) {
   el.style.rotate = `${rotate}deg`;
 }
 /** 划线：0 到 1 的宽度 */
-export function strike(el, t, start, { dur = 0.3 } = {}) { el.style.setProperty('--strike', String(easeOut(prog(t, start, dur)))); }
+export function strike(el, t, start, { dur = 0.3, linear = false } = {}) { const p = prog(t, start, dur); el.style.setProperty('--strike', String(linear ? p : easeOut(p))); }
 /** 数字滚动 */
 export function countUp(el, t, start, to, { dur = 0.8, from = 0, decimals = 0 } = {}) {
   const v = from + (to - from) * easeOut(prog(t, start, dur));
@@ -43,11 +43,14 @@ export const ready = () => Promise.all([document.fonts.ready,
  *   data-stamp="2.1"     2.1 秒砸下的印章
  *   data-strike="1.4"    1.4 秒划掉（元素需带 class="kb-strike"）
  *   data-count="1.0" data-to="99.5" data-decimals="1"   数字滚动
+ *   data-dur="3.4"      可选，改上面任一动作的时长（秒）；data-linear 让划线匀速（时间轴主线要和节点同步时用）
  * 页面的 film.duration 写在 <body data-duration="5">。时间都按配音的逐词时间戳来定。
  */
 export function mount() {
   const els = (sel) => [...document.querySelectorAll(sel)];
   const num = (el, k) => Number(el.dataset[k]);
+  /* data-dur 改时长；没写就用各函数的默认值 */
+  const dur = (el, opts = {}) => (el.dataset.dur ? { ...opts, dur: Number(el.dataset.dur) } : opts);
   /* 元素只查一次；每帧只算样式 */
   const ins = els('[data-in]'), stamps = els('[data-stamp]'), strikes = els('[data-strike]'), counts = els('[data-count]');
   const instant = els('[data-instant]');
@@ -59,11 +62,11 @@ export function mount() {
       /* 只写了 data-out 的元素先回到不透明，往回拖时间轴也画出同一帧 */
       for (const el of outOnly) el.style.opacity = '1';
       for (const el of instant) { el.style.opacity = '1'; el.style.translate = '0 0'; el.style.scale = '1'; }
-      for (const el of ins) enter(el, t, num(el, 'in'), el.hasAttribute('data-pop') ? { y: 0, scale: .6, back: true } : {});
-      for (const el of stamps) stamp(el, t, num(el, 'stamp'));
-      for (const el of strikes) strike(el, t, num(el, 'strike'));
-      for (const el of counts) countUp(el, t, num(el, 'count'), num(el, 'to'), { decimals: num(el, 'decimals') || 0 });
-      for (const el of outs) leave(el, t, num(el, 'out'));
+      for (const el of ins) enter(el, t, num(el, 'in'), dur(el, el.hasAttribute('data-pop') ? { y: 0, scale: .6, back: true } : {}));
+      for (const el of stamps) stamp(el, t, num(el, 'stamp'), dur(el));
+      for (const el of strikes) strike(el, t, num(el, 'strike'), dur(el, { linear: el.hasAttribute('data-linear') }));
+      for (const el of counts) countUp(el, t, num(el, 'count'), num(el, 'to'), dur(el, { decimals: num(el, 'decimals') || 0 }));
+      for (const el of outs) leave(el, t, num(el, 'out'), dur(el));
     },
   };
 }
