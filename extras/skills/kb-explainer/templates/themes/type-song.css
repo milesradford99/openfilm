@@ -1,0 +1,13 @@
+/* 字体：宋体。标题思源宋体，正文思源黑体，数字和标签 Inter。全部 SIL OFL，可免费商用。 */
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@600;700;900&family=Inter:wght@400;500;600;700&display=block");
+:root {
+  --type: "song";
+  --f-display: "Noto Serif SC", "Songti SC", serif;
+  --f-body: "Noto Sans SC", "PingFang SC", sans-serif;
+  --f-label: "Inter", "Noto Sans SC", sans-serif;   /* 数字标签、序号 */
+  --f-mono: "Inter", "Noto Sans SC", sans-serif;
+  --f-num: "Noto Serif SC", serif;                  /* 大数字 */
+  --w-display: 700; --w-num: 600;
+  --display-track: -.02em;
+  --display-scale: 1;
+}

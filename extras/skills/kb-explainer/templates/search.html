@@ -1,0 +1,21 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+.box { left: 360px; top: 400px; width: 1200px; height: 130px; border-radius: 65px; display: flex; align-items: center; gap: 30px; padding: 0 50px; }
+.box i { font-size: 48px; color: var(--c-dim); flex: none; }
+.box .q { font-size: var(--t-h2); font-weight: 500; white-space: nowrap; overflow: hidden; }
+.sug { position: absolute; left: 420px; top: 570px; width: 1080px; }
+.sug div { display: flex; align-items: center; gap: 22px; padding: 18px 30px; font-size: var(--t-body); color: var(--c-dim); }
+.sug div i { font-size: 30px; }
+.sug .on { color: var(--c-text); background: color-mix(in srgb, var(--c-text) 8%, transparent); border-radius: 6px; }
+</style></head>
+<body data-duration="5">
+<!-- 搜索框打字：搜索框弹出，问题一个字一个字打进去，下面冒出联想词，高亮其中一条。
+     打字速度 data-cps（每秒几个字），打完的时间 = data-type + 字数 / cps，联想词放在它之后。也可以当提示词输入框用。 -->
+<div class="kb-card box" data-in="0" data-fx="pop"><i data-icon="search"></i><span class="q" data-type="0.4" data-cps="9">喝咖啡到底伤不伤胃</span></div>
+<div class="sug" data-stagger="1.7" data-step=".18">
+  <div><i data-icon="search"></i>喝咖啡伤胃吗</div>
+  <div class="on"><i data-icon="search"></i>空腹喝咖啡的危害</div>
+  <div><i data-icon="search"></i>一天喝几杯咖啡合适</div>
+</div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
+</body></html>

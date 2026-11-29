@@ -1,13 +1,15 @@
-<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="amber.css">
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
 <style>
-/* 压在背景视频上的遮罩：上下更暗、四角暗角、整体暖调。放在背景视频的上一条轨，铺满全片。
-   这页在 iframe 里，mix-blend-mode / backdrop-filter 碰不到下层视频；暖调用半透明琥珀色直接叠。
-   要更强的调色，写在 film.html 的背景 <video> 上（filter: sepia(.3) …），见 references/style.md。 */
+/* 压在背景视频上的遮罩：上下更暗、四角暗角、整体染上主题色，再加一层胶片颗粒。颜色和强度都来自主题 token。
+   放在背景视频的上一条轨，铺满全片。这页在 iframe 里，mix-blend-mode / backdrop-filter 碰不到下层视频；
+   背景视频本身的调色写在 film.html 的 .kb-bg 上（主题的 --bg-filter，见 references/design-system.md）。 */
+.tint { position: absolute; inset: 0; background: var(--mask-tint); }
 .m { position: absolute; inset: 0; background:
-  linear-gradient(180deg, rgba(20,12,6,.82) 0%, rgba(20,12,6,.55) 38%, rgba(20,12,6,.55) 62%, rgba(14,8,4,.92) 100%),
-  radial-gradient(120% 90% at 50% 45%, transparent 30%, rgba(0,0,0,.55) 100%); }
-.tint { position: absolute; inset: 0; background: rgba(122, 74, 28, .22); }
+  linear-gradient(180deg, rgb(var(--ink-rgb) / var(--mask-top)) 0%, rgb(var(--ink-rgb) / var(--mask-mid)) 38%, rgb(var(--ink-rgb) / var(--mask-mid)) 62%, rgb(var(--ink-rgb) / var(--mask-bottom)) 100%),
+  radial-gradient(120% 90% at 50% 45%, transparent 30%, rgb(0 0 0 / var(--vignette)) 100%); }
+.grain { position: absolute; inset: 0; width: 100%; height: 100%; opacity: var(--grain); mix-blend-mode: overlay; }
 </style></head><body>
 <div class="tint"></div><div class="m"></div>
-<script type="module">window.film = { frame() {} };</script>
+<svg class="grain" data-grain><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="0" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.6 -.3"/></filter><rect width="100%" height="100%" filter="url(#g)"/></svg>
+<script type="module">import { mount } from './kb.js'; mount();</script>
 </body></html>

@@ -1,16 +1,15 @@
-<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="amber.css">
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
 <style>
-.c { position: absolute; top: 400px; left: 0; right: 0; text-align: center; }
-.c .kb-big { font-size: 130px; }
-.line { width: 420px; height: 4px; margin: 34px auto 0; background: var(--amber); transform-origin: center; scale: var(--strike, 0) 1; border-radius: 2px; }
-.c p { margin: 30px 0 0; font-size: 40px; font-weight: 700; color: var(--text-dim); letter-spacing: .1em; }
+.c { position: absolute; left: var(--grid-x); top: 400px; }
+.c .name { font-size: calc(var(--t-big) * var(--display-scale)); width: fit-content; }
+.c p { margin: 22px 0 0; font: 400 var(--t-body) var(--f-body); color: var(--c-dim); letter-spacing: .04em; width: fit-content; }
 </style></head>
 <body data-duration="3">
-<!-- 频道声明卡：频道名加一句定位，直接压在视频上。频道名目前是占位。 -->
+<!-- 频道声明：一行小标签、频道名、一句定位。频道名目前是占位。 -->
+<div class="kb-head left" style="top:330px" data-in="0"><b>你正在看</b></div>
 <div class="c">
-  <div class="kb-big" data-in="0" data-pop>频道名</div>
-  <div class="line" data-strike="0.4"></div>
-  <p data-in="0.7">一句话说清这个频道讲什么</p>
+  <div class="name kb-white" data-in="0.15">频道名</div>
+  <p data-in="0.5">一句话说清这个频道讲什么</p>
 </div>
-<script type="module">import { mount } from './amber.js'; mount();</script>
+<script type="module">import { mount } from './kb.js'; mount();</script>
 </body></html>

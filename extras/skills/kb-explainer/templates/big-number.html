@@ -1,0 +1,18 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+.c { position: absolute; top: 250px; left: 0; right: 0; text-align: center; }
+.c .label { font: 500 var(--t-small) var(--f-body); color: var(--c-dim); letter-spacing: .14em; }
+.c .n { margin-top: 10px; font-size: 300px; line-height: 1; }
+.c .n small { font: 500 var(--t-h1) var(--f-body); color: var(--c-dim); margin-left: 14px; }
+.c .was { margin-top: 30px; font: 400 var(--t-body) var(--f-body); color: var(--c-dim); }
+.c .was b { font-family: var(--f-num); }
+</style></head>
+<body data-duration="4">
+<!-- 巨数字：一个数字占满画面，从旧值滚到新值，底下一行对照。数字就是这一镜的全部内容。大于一万的数字加 data-sep 显示千分位。 -->
+<div class="c">
+  <div class="label" data-in="0">一年的营收</div>
+  <div class="n kb-big kb-num" data-in="0.2" data-fx="zoom"><span data-count="0.3" data-from="12" data-to="1300" data-dur="1.4">12</span><small>亿</small></div>
+  <div class="was" data-in="1.8">五年前只有 <b>12</b> 亿</div>
+</div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
+</body></html>

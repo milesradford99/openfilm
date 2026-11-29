@@ -1,19 +1,20 @@
-<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="amber.css">
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
 <style>
-.track { position: absolute; left: 200px; right: 200px; top: 560px; height: 4px; background: rgba(255,181,71,.2); }
-.track i { position: absolute; inset: 0; background: var(--amber); transform-origin: left; scale: var(--strike, 0) 1; }
-.node { position: absolute; top: 520px; width: 320px; margin-left: -160px; text-align: center; }
-.node::before { content: ""; display: block; width: 26px; height: 26px; margin: 26px auto 0; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 8px rgba(255,181,71,.2); }
-.node b { position: absolute; top: -70px; left: 0; right: 0; font: 700 44px var(--f-mono); color: var(--amber); }
-.node span { display: block; margin-top: 30px; font-size: 36px; font-weight: 700; }
+.track { position: absolute; left: var(--grid-x); right: var(--grid-x); top: 540px; height: var(--line); background: var(--c-faint); }
+.track i { position: absolute; inset: 0; background: var(--c-accent); transform-origin: left; scale: var(--strike, 0) 1; }
+.node { position: absolute; top: 540px; width: 300px; }
+.node::before { content: ""; position: absolute; left: -7px; top: -7px; width: 16px; height: 16px; border-radius: 50%; background: var(--c-accent); }
+.node b { position: absolute; bottom: 30px; left: 0; font: 600 var(--t-h2) var(--f-num); color: var(--c-text); letter-spacing: -.01em; }
+.node span { position: absolute; top: 34px; left: 0; font-size: var(--t-body); color: var(--c-dim); white-space: nowrap; }
+.node.on b { color: var(--c-accent); }
 </style></head>
 <body data-duration="5.5">
-<!-- 时间节点条：一条线匀速从左画到右，经过时点亮节点。线从 data-strike 开始、用 data-dur 秒画完；
-     节点的 data-in = 线起点 + 时长 × (节点 left − 200) / 1520，这样线到哪个节点，哪个节点就亮。 -->
+<!-- 时间节点：一根细线匀速从左画到右，经过时点亮节点。线从 data-strike 开始、用 data-dur 秒画完；
+     节点的 data-in = 线起点 + 时长 × (节点 left − 160) / 1600，线到哪个节点，哪个节点就亮。最后一个节点加 class="on"。 -->
 <div class="track"><i data-strike="0.2" data-dur="3.4" data-linear style="display:block"></i></div>
-<div class="node" style="left: 300px" data-in="0.42"><b>2019</b><span>首次发现</span></div>
-<div class="node" style="left: 773px" data-in="1.48"><b>2021</b><span>大样本验证</span></div>
-<div class="node" style="left: 1247px" data-in="2.54"><b>2023</b><span>FDA 警示</span></div>
-<div class="node" style="left: 1620px" data-in="3.38"><b>今天</b><span>还在用</span></div>
-<script type="module">import { mount } from './amber.js'; mount();</script>
+<div class="node" style="left: 200px" data-in="0.29"><b>2019</b><span>首次发现</span></div>
+<div class="node" style="left: 640px" data-in="1.22"><b>2021</b><span>大样本验证</span></div>
+<div class="node" style="left: 1080px" data-in="2.16"><b>2023</b><span>官方警示</span></div>
+<div class="node on" style="left: 1480px" data-in="3.0"><b>今天</b><span>还在用</span></div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
 </body></html>

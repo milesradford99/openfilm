@@ -1,0 +1,21 @@
+/* 配色：石墨冷光。冷调深灰底、清冷的白，雾蓝只点一处。克制的科技感，适合科技、AI、数码类。 */
+:root {
+  --palette: "graphite";
+  --ink-rgb: 8 10 14;
+  --accent-rgb: 133 168 255;
+  --c-accent: rgb(var(--accent-rgb));
+  --c-text: #eef1f6;
+  --c-dim: rgb(238 241 246 / .54);
+  --c-faint: rgb(238 241 246 / .13);
+  --c-warn: #ff6a5c;
+  --c-ok: var(--c-accent);
+  --big-fill: linear-gradient(var(--c-accent), var(--c-accent));
+  --card-bg: rgb(12 15 21 / .62);
+  --card-line: rgb(238 241 246 / .1);
+  --mask-tint: rgb(20 30 60 / .16);
+  --mask-top: .72; --mask-mid: .5; --mask-bottom: .86;
+  --vignette: .5;
+  --grain: .03;
+  --bg-filter: blur(10px) saturate(.4) brightness(.75) hue-rotate(-8deg);
+  --photo-filter: saturate(.7) brightness(.95);     /* 可选：画框里清晰照片的调色 */
+}

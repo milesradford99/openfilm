@@ -1,0 +1,30 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+.ring { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+.node { position: absolute; width: 0; height: 0; }
+.node i { position: absolute; left: -50px; top: -50px; width: 100px; height: 100px; padding: 23px; font-size: 54px; border-radius: 50%; background: rgb(var(--ink-rgb) / .6); border: var(--line) solid var(--c-faint); color: var(--c-text); }
+/* 文字放在节点朝外的一侧，不压弧线 */
+.node span { position: absolute; font-size: var(--t-body); font-weight: 500; white-space: nowrap; }
+.node.t span { bottom: 66px; left: 0; translate: -50% 0; }
+.node.b span { top: 66px; left: 0; translate: -50% 0; }
+.node.r span { left: 70px; top: 0; translate: 0 -50%; }
+.node.l span { right: 70px; top: 0; translate: 0 -50%; }
+.mid { position: absolute; left: 0; right: 0; top: 440px; text-align: center; font-size: 76px; }
+</style></head>
+<body data-duration="6">
+<!-- 循环图：四个环节排成一圈，箭头一段接一段画过去，最后回到起点；中间写这个循环的名字（可省）。
+     环是圆心 (960,470)、半径 300 的四段弧；改成三个环节时把弧换成三段，节点放在 0°、120°、240°。节点的 t/r/b/l 决定文字放在上、右、下、左哪一侧。 -->
+<svg class="ring" viewBox="0 0 1920 1080">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--c-accent)"/></marker></defs>
+  <path class="kb-stroke" pathLength="1" marker-end="url(#ah)" data-draw="0.8" d="M1052 185 A300 300 0 0 1 1245 378"/>
+  <path class="kb-stroke" pathLength="1" marker-end="url(#ah)" data-draw="1.6" d="M1245 562 A300 300 0 0 1 1052 755"/>
+  <path class="kb-stroke" pathLength="1" marker-end="url(#ah)" data-draw="2.4" d="M868 755 A300 300 0 0 1 675 562"/>
+  <path class="kb-stroke" pathLength="1" marker-end="url(#ah)" data-draw="3.2" d="M675 378 A300 300 0 0 1 868 185"/>
+</svg>
+<div class="node t" style="left:960px;top:170px" data-in="0.2" data-fx="pop"><i data-icon="smartphone"></i><span>刷到</span></div>
+<div class="node r" style="left:1260px;top:470px" data-in="1.0" data-fx="pop"><i data-icon="heart"></i><span>点赞</span></div>
+<div class="node b" style="left:960px;top:770px" data-in="1.8" data-fx="pop"><i data-icon="bot"></i><span>推荐更多</span></div>
+<div class="node l" style="left:660px;top:470px" data-in="2.6" data-fx="pop"><i data-icon="eye"></i><span>停不下来</span></div>
+<div class="mid kb-big" data-in="3.6" data-fx="blur">信息茧房</div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
+</body></html>

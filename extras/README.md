@@ -1,15 +1,23 @@
-# extras：这个 fork 自己加的东西 · v0.1
+# extras：这个 fork 自己加的东西 · v0.2
 
 这个文件夹放 fork 自己新增的 skill 和插件，不改上游 OpenFilm 的文件，所以合并上游时不会冲突。版本和每版改了什么见 [CHANGELOG.md](CHANGELOG.md)。
 
 | skill | 做什么 | 状态 |
 |---|---|---|
-| `kb-explainer` | 横屏口播知识视频，琥珀胶片风格 | v0.1：流程、配音规范、去 AI 味、12 个组件，已实测完整成片 |
+| `kb-explainer` | 横屏口播知识视频 | v0.2：设计系统、三套主题、34 个组件；流程、配音规范、去 AI 味沿用 v0.1 |
 | `asset-collect` | 用 catbus 从视频平台收集素材进素材库 | v0.1：搜索、下载入库、来源记录 |
 
-## skills/kb-explainer：口播知识视频（琥珀胶片）
+## skills/kb-explainer：口播知识视频
 
 教 agent 做横屏口播知识视频：选题 → 研究 → 口播稿 → 画面表 → 20 秒样片 → 付费配音（先确认、按片生成）→ 全片。
+
+### 设计系统
+
+组件只写结构和时间，颜色、字体、动效来自主题。换风格只改项目里 `scenes/theme.css` 的三行。自带三套主题：琥珀胶片（默认）、墨白、石墨冷光，字体全部是 SIL OFL 协议，可以免费商用。规则和扩展方法见 `skills/kb-explainer/references/design-system.md`。加了主题或组件后跑一下体检：
+
+```bash
+node extras/skills/kb-explainer/scripts/check-design.mjs
+```
 
 ### 安装
 

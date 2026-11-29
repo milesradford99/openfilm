@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+.list { position: absolute; left: 300px; right: 300px; top: 230px; }
+.row { display: flex; align-items: center; gap: 30px; height: 112px; }
+.row b { width: 70px; font: 500 var(--t-small) var(--f-label); color: var(--c-dim); text-align: right; }
+.row span { width: 260px; font-size: var(--t-body); font-weight: 500; }
+.track { flex: 1; height: 40px; position: relative; }
+.track i { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--w) * 80%); border-radius: 0 2px 2px 0; background: var(--c-faint); transform-origin: left; scale: var(--grow, 0) 1; }
+.track em { position: absolute; top: 50%; translate: 0 -50%; left: calc(var(--w) * var(--grow, 0) * 80% + 20px); font: 500 var(--t-body) var(--f-num); font-style: normal; white-space: nowrap; }
+.row.on b, .row.on em { color: var(--c-accent); }
+.row.on .track i { background: var(--c-accent); }
+</style></head>
+<body data-duration="5">
+<!-- 排名条：从第 1 名往下逐行出现，横条长出来，数值跟在条尾。主角一行加 class="on"。--w 是条长占满格的比例。最多 5 行。 -->
+<div class="list">
+  <div class="row on" data-in="0.2"><b>1</b><span>短视频</span><div class="track" style="--w:1" data-grow="0.4"><i></i><em>2.6 小时</em></div></div>
+  <div class="row" data-in="0.6"><b>2</b><span>即时通讯</span><div class="track" style="--w:.62" data-grow="0.8"><i></i><em>1.6 小时</em></div></div>
+  <div class="row" data-in="1.0"><b>3</b><span>综合视频</span><div class="track" style="--w:.42" data-grow="1.2"><i></i><em>1.1 小时</em></div></div>
+  <div class="row" data-in="1.4"><b>4</b><span>网络音乐</span><div class="track" style="--w:.23" data-grow="1.6"><i></i><em>0.6 小时</em></div></div>
+</div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
+</body></html>

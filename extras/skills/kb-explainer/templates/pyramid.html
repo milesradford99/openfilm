@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+.p { position: absolute; left: 960px; top: 200px; }
+/* 每层是一个梯形，从底层往上依次出现；最上层是重点 */
+.lv { position: absolute; left: calc(var(--w) / -2); width: var(--w); height: 150px; display: flex; align-items: center; justify-content: center; font-size: var(--t-h2); font-weight: 700;
+  background: color-mix(in srgb, var(--c-text) calc(6% + var(--k) * 4%), transparent); clip-path: polygon(var(--a) 0, calc(100% - var(--a)) 0, 100% 100%, 0 100%); }
+.lv.on { background: var(--c-accent); color: rgb(var(--ink-rgb)); }
+.lv span { display: inline-block; }
+</style></head>
+<body data-duration="5">
+<!-- 金字塔：从底层往上一层层搭起来，顶层是结论或最稀缺的那部分。层级、需求、比例结构都能用。
+     每层的 top 和宽度 --w 写在 style 里；--a 是这一层上边比下边每侧缩进多少。 -->
+<div class="p">
+  <div class="lv" style="top:504px;--w:1100px;--a:110px;--k:0"><span data-in="0.3" data-fx="up">会用工具</span></div>
+  <div class="lv" style="top:336px;--w:880px;--a:110px;--k:1"><span data-in="0.9" data-fx="up">懂得提问</span></div>
+  <div class="lv" style="top:168px;--w:660px;--a:110px;--k:2"><span data-in="1.5" data-fx="up">判断对错</span></div>
+  <div class="lv on" style="top:0;--w:440px;--a:110px;--k:3"><span data-in="2.1" data-fx="pop">提出问题</span></div>
+</div>
+<script type="module">
+import { mount } from './kb.js';
+/* 每层的底色跟着它的字一起出现 */
+for (const lv of document.querySelectorAll('.lv')) { lv.dataset.in = lv.firstElementChild.dataset.in; lv.dataset.fx = 'fade'; }
+mount();
+</script>
+</body></html>

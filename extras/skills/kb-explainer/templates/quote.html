@@ -1,15 +1,14 @@
-<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="amber.css">
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
 <style>
-.q { position: absolute; top: 380px; left: 200px; right: 200px; text-align: center; font-size: 110px; line-height: 1.3; }
+.q { position: absolute; left: var(--grid-x); top: 360px; font-size: calc(var(--t-big) * var(--display-scale)); line-height: 1.25; }
 .q span { display: inline-block; }
-.q .kb-big { font-size: inherit; }
-.who { position: absolute; top: 700px; left: 0; right: 0; text-align: center; font-size: 34px; color: var(--text-dim); }
+.q::before { content: "“"; position: absolute; left: -8px; top: -150px; font: 400 200px var(--f-display); color: var(--c-accent); opacity: .9; }
+.who { position: absolute; left: var(--grid-x); top: 560px; display: flex; align-items: center; gap: 18px; font: 500 var(--t-small) var(--f-body); color: var(--c-dim); }
+.who::before { content: ""; width: 36px; height: var(--line); background: var(--c-faint); }
 </style></head>
 <body data-duration="4">
-<!-- 金句叠字：一句话压在视频上，按配音的词逐个出现，重点词用琥珀。一行最多 10 个字，超了分两行。 -->
-<div class="q kb-white">
-  <span data-in="0.1">剂量</span><span data-in="0.4">决定</span><span class="kb-big" data-in="0.8" data-pop>毒性</span>
-</div>
-<div class="who" data-in="1.6">— 帕拉塞尔苏斯</div>
-<script type="module">import { mount } from './amber.js'; mount();</script>
+<!-- 金句：一句话按配音的词逐个升起，左对齐，一个大引号点题。重点词用 .kb-accent。一行最多 10 个字，超了分两行（把 .who 往下挪）。 -->
+<div class="q kb-white"><span data-in="0.1">剂量</span><span data-in="0.4">决定</span><span class="kb-accent" data-in="0.8">毒性</span></div>
+<div class="who" data-in="1.6">帕拉塞尔苏斯</div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
 </body></html>

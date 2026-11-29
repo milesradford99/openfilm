@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+.ax { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+.ax path { stroke: var(--c-faint); }
+.al { position: absolute; font: 500 var(--t-small) var(--f-body); color: var(--c-dim); }
+.q { position: absolute; width: 520px; height: 270px; margin: -135px 0 0 -260px; display: flex; align-items: center; justify-content: center; font-size: var(--t-h2); font-weight: 700; border-radius: var(--r-card); }
+.q.on { background: rgb(var(--accent-rgb) / .1); color: var(--c-accent); }
+</style></head>
+<body data-duration="5">
+<!-- 四象限：两根轴画出来，四个格子逐个出现，重点那格（class="on"）亮起。紧急/重要、成本/收益这类二维取舍用它。 -->
+<svg class="ax"><path class="kb-stroke" pathLength="1" data-draw="0.1" d="M960 860 L960 120"/><path class="kb-stroke" pathLength="1" data-draw="0.3" d="M380 490 L1540 490"/></svg>
+<div class="al" style="left:990px;top:110px" data-in="0.5">重要</div>
+<div class="al" style="left:1500px;top:510px" data-in="0.6">紧急</div>
+<div class="q on" style="left:670px;top:320px" data-in="0.9" data-fx="pop">提前做</div>
+<div class="q" style="left:1250px;top:320px" data-in="1.3" data-fx="pop">马上做</div>
+<div class="q" style="left:670px;top:670px" data-in="1.7" data-fx="pop">不做</div>
+<div class="q" style="left:1250px;top:670px" data-in="2.1" data-fx="pop">交出去</div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
+</body></html>
