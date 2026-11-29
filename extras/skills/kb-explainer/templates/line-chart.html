@@ -1,25 +1,28 @@
 <!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
 <style>
-.chart { position: absolute; left: 260px; top: 250px; width: 1400px; height: 560px; }
-.axis { stroke: rgb(255 255 255 / .25); stroke-width: 2; }
-.area { fill: rgb(var(--accent-rgb) / .14); }
-.lbl { position: absolute; font: 600 26px var(--f-mono); color: var(--c-dim); transform: translateX(-50%); }
-.dot { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: var(--c-accent); box-shadow: 0 0 0 10px rgb(var(--accent-rgb) / .2); }
-.val { position: absolute; left: 1500px; top: 170px; font-size: 110px; }
-.val small { font-size: 50px; }
+.val { position: absolute; left: var(--grid-x); top: 380px; }
+.val .kb-label { display: block; margin-bottom: 20px; }
+.val .n { font-size: calc(var(--t-hero) * var(--display-scale)); line-height: 1; }
+.val .n small { font: 500 var(--t-h2) var(--f-body); margin-left: 12px; color: var(--c-dim); }
+.chart { position: absolute; left: 720px; top: 240px; width: 1040px; height: 560px; }
+.grid line { stroke: var(--c-faint); stroke-width: 1; }
+.area { fill: url(#fade); }
+.lbl { position: absolute; top: 824px; font: 500 var(--t-label) var(--f-label); color: var(--c-dim); letter-spacing: .06em; }
+.dot { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--c-accent); box-shadow: 0 0 0 8px rgb(var(--accent-rgb) / .18); }
 </style></head>
 <body data-duration="5">
-<!-- 增长折线：线从左画到右，终点亮一个点，右上角数字滚到终值。
-     改数据：改 path 的点（x 从 0 到 1400，y 从 560 到 0），面积 path 同步改；data-to 写终值。 -->
-<svg class="chart" viewBox="0 0 1400 560">
-  <line class="axis" x1="0" y1="560" x2="1400" y2="560"/>
-  <path class="area" data-in="1.9" data-fx="fade" d="M0 520 L280 500 L560 450 L840 380 L1120 230 L1400 60 L1400 560 L0 560Z"/>
-  <path class="kb-stroke" pathLength="1" data-draw="0.3" data-dur="1.8" data-linear style="stroke-width:6" d="M0 520 L280 500 L560 450 L840 380 L1120 230 L1400 60"/>
+<!-- 增长折线：左边是结论数字，右边一根线从左画到右，终点亮一个点。坐标格只留几根极淡的横线。
+     改数据：改两条 path 的点（x 从 0 到 1040，y 从 560 到 0）；data-to 写终值。 -->
+<div class="val"><span class="kb-label" data-in="0">五年里涨了</span><div class="n kb-big kb-num" data-in="0.2"><span data-count="0.3" data-to="12" data-dur="1.8">0</span><small>倍</small></div></div>
+<svg class="chart" viewBox="0 0 1040 560">
+  <defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--c-accent)" stop-opacity=".22"/><stop offset="1" stop-color="var(--c-accent)" stop-opacity="0"/></linearGradient></defs>
+  <g class="grid"><line x1="0" y1="560" x2="1040" y2="560"/><line x1="0" y1="373" x2="1040" y2="373"/><line x1="0" y1="187" x2="1040" y2="187"/><line x1="0" y1="0" x2="1040" y2="0"/></g>
+  <path class="area" data-in="1.9" data-fx="fade" data-dur=".8" d="M0 530 L208 515 L416 480 L624 410 L832 270 L1040 50 L1040 560 L0 560Z"/>
+  <path class="kb-stroke bold" pathLength="1" data-draw="0.3" data-dur="1.8" d="M0 530 L208 515 L416 480 L624 410 L832 270 L1040 50"/>
 </svg>
-<div class="dot" style="left:1660px;top:310px" data-in="2.1" data-fx="pop"></div>
-<div class="lbl" style="left:260px;top:830px" data-in="0.3">2019</div>
-<div class="lbl" style="left:960px;top:830px" data-in="1.0">2022</div>
-<div class="lbl" style="left:1660px;top:830px" data-in="1.9">2025</div>
-<div class="val kb-big kb-num" data-in="2.0"><span data-count="2.0" data-to="12">0</span><small>倍</small></div>
+<div class="dot" style="left:1760px;top:290px" data-in="2.05" data-fx="pop"></div>
+<div class="lbl" style="left:720px" data-in="0.3">2020</div>
+<div class="lbl" style="left:1210px" data-in="0.9">2022</div>
+<div class="lbl" style="left:1700px" data-in="1.6">2025</div>
 <script type="module">import { mount } from './kb.js'; mount();</script>
 </body></html>

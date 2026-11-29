@@ -7,6 +7,7 @@ export const lerp = (a, b, p) => a + (b - a) * p;
 export const easeOut = (x) => 1 - Math.pow(1 - clamp(x), 3);
 export const easeInOut = (x) => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
 export const easeIn = (x) => Math.pow(clamp(x), 3);
+export const easeOutExpo = (x) => { x = clamp(x); return x === 1 ? 1 : 1 - Math.pow(2, -10 * x); };
 export const easeOutBack = (x, c = 1.6) => { x = clamp(x); return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 /** 0 到 1 的进度：从 start 开始，用 dur 秒走完 */
 export const prog = (t, start, dur = 0.4) => clamp((t - start) / dur);
@@ -19,17 +20,25 @@ export function motion() {
   if (M) return M;
   const cs = getComputedStyle(document.documentElement);
   const n = (k, d) => { const v = parseFloat(cs.getPropertyValue(k)); return Number.isFinite(v) ? v : d; };
-  M = { in: n('--m-in', .45), y: n('--m-y', 30), pop: n('--m-pop', .6), back: n('--m-back', 1.4), stagger: n('--m-stagger', .12) };
+  M = { in: n('--m-in', .45), y: n('--m-y', 30), pop: n('--m-pop', .6), back: n('--m-back', 1.4), stagger: n('--m-stagger', .12),
+    fx: cs.getPropertyValue('--m-fx').trim().replace(/"/g, '') || 'rise' };
   return M;
 }
 
-/** 入场。fx：up（默认，淡入上移）、down、left、right、zoom、blur（虚焦到清晰）、fade、pop（弹出）、slam（砸下来带震动） */
-export function enter(el, t, start, { dur, fx = 'up', y } = {}) {
-  const m = motion(); dur ??= fx === 'slam' ? .3 : m.in; y ??= m.y;
+/** 入场。fx：rise（默认，从一条看不见的基线里升出来）、up（淡入上移）、down、left、right、zoom、blur（虚焦到清晰）、
+ *  fade、pop（弹出）、slam（砸下来带震动）。默认值由主题的 --m-fx 决定。 */
+export function enter(el, t, start, { dur, fx, y } = {}) {
+  const m = motion(); fx ??= m.fx; dur ??= fx === 'slam' ? .3 : fx === 'rise' ? m.in * 1.5 : m.in; y ??= m.y;
   const p = prog(t, start, dur), e = easeOut(p);
   el.style.opacity = String(clamp(p * 1.6));
+  el.style.clipPath = '';
   let tx = 0, ty = 0, s = 1, blur = 0;
-  if (fx === 'up') ty = (1 - e) * y;
+  if (fx === 'rise') {
+    const d = (1 - easeOutExpo(p)) * el.offsetHeight;
+    ty = d; el.style.opacity = String(clamp(p * 4));
+    el.style.clipPath = d > .5 ? `inset(-30% -10% ${d}px -10%)` : '';
+  }
+  else if (fx === 'up') ty = (1 - e) * y;
   else if (fx === 'down') ty = -(1 - e) * y;
   else if (fx === 'left') tx = (1 - e) * y * 2;      // 从右往左进
   else if (fx === 'right') tx = -(1 - e) * y * 2;    // 从左往右进
@@ -138,7 +147,7 @@ function split(el) {
 
 /**
  * 通用驱动：页面里的元素只写属性，不写脚本。时间都是页面自己的秒数，按配音的逐词时间戳来定。
- *   data-in="0.6"            0.6 秒入场；data-fx 选入场方式：up（默认）down left right zoom blur fade pop slam
+ *   data-in="0.6"            0.6 秒入场；data-fx 选入场方式：rise（默认，主题可改）up down left right zoom blur fade pop slam
  *   data-pop                 等于 data-fx="pop"（v0.1 写法）
  *   data-instant             第 0 帧就完整显示（开头页用，平台常拿首帧做封面）；可以再配 data-out
  *   data-out="3.2"           3.2 秒前淡出
@@ -187,7 +196,7 @@ export function mount() {
     frame(t) {
       for (const el of outOnly) el.style.opacity = '1';
       for (const el of instant) { el.style.opacity = '1'; el.style.translate = '0 0'; el.style.scale = '1'; }
-      for (const el of ins) enter(el, t, num(el, 'in'), dur(el, { fx: el.dataset.fx || (el.hasAttribute('data-pop') ? 'pop' : 'up') }));
+      for (const el of ins) enter(el, t, num(el, 'in'), dur(el, { fx: el.dataset.fx || (el.hasAttribute('data-pop') ? 'pop' : undefined) }));
       for (const el of stamps) stamp(el, t, num(el, 'stamp'), dur(el));
       for (const el of strikes) strike(el, t, num(el, 'strike'), dur(el, { linear: el.hasAttribute('data-linear') }));
       for (const el of draws) draw(el, t, num(el, 'draw'), dur(el, { linear: el.hasAttribute('data-linear') }));

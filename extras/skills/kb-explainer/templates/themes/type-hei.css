@@ -1,12 +1,13 @@
-/* 字体：黑体硬朗。大字思源黑体 Black，数字 Oswald 窄体。全部 SIL OFL，可免费商用。 */
-@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Oswald:wght@600;700&family=JetBrains+Mono:wght@500;700&display=block");
+/* 字体：黑体。标题思源黑体，数字和标签 Inter。全部 SIL OFL，可免费商用。 */
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Inter:wght@400;500;600;700;800&display=block");
 :root {
   --type: "hei";
   --f-display: "Noto Sans SC", "PingFang SC", sans-serif;
   --f-body: "Noto Sans SC", "PingFang SC", sans-serif;
-  --f-mono: "JetBrains Mono", ui-monospace, monospace;
-  --f-num: "Oswald", "Noto Sans SC", sans-serif;
+  --f-label: "Inter", "Noto Sans SC", sans-serif;
+  --f-mono: "Inter", "Noto Sans SC", sans-serif;
+  --f-num: "Inter", "Noto Sans SC", sans-serif;
   --w-display: 900; --w-num: 700;
-  --display-track: -.01em;
+  --display-track: -.035em;
   --display-scale: 1;
 }

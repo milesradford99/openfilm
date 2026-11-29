@@ -1,25 +1,27 @@
 <!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
 <style>
 .links { position: absolute; inset: 0; width: 1920px; height: 1080px; }
-.core { position: absolute; left: 960px; top: 470px; width: 260px; height: 260px; margin: -130px 0 0 -130px; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 6px; border: var(--line) solid var(--c-accent); background: var(--card-bg); }
-.core i { font-size: 86px; color: var(--c-accent); }
-.core b { font-size: 34px; }
-.node { position: absolute; width: 300px; margin-left: -150px; display: flex; align-items: center; gap: 16px; justify-content: center; padding: 22px 0; font-size: 36px; font-weight: 900; }
-.node i { font-size: 44px; color: var(--c-accent); }
+.src { position: absolute; left: var(--grid-x); top: 430px; width: 520px; }
+.src .kb-label { display: block; margin-bottom: 18px; }
+.src b { display: block; font-size: calc(var(--t-h1) * var(--display-scale)); }
+.out span { letter-spacing: .02em; }
+.out { position: absolute; left: 1180px; width: 600px; margin-top: -40px; height: 80px; display: flex; align-items: center; gap: 28px; }
+.out span { font-size: var(--t-h2); font-weight: 700; }
+.out.on span { color: var(--c-accent); }
 </style></head>
 <body data-duration="5">
-<!-- 一对多节点图：中间一个输入，连线依次画出去，点亮几个结果。改节点文字、图标（icons.js 里的名字）和位置；连线终点对准节点中心。 -->
+<!-- 一对多：左边一个输入，细线扇形展开到右边几个结果，逐条出现；重点那条（class="on"）线和字用重点色。
+     结果最多 5 条，竖向间距 160px；线的终点 y = 结果的 top。 -->
 <svg class="links">
-  <path class="kb-stroke" style="opacity:.55" pathLength="1" data-draw="0.6" d="M960 470 L 470 250"/>
-  <path class="kb-stroke" style="opacity:.55" pathLength="1" data-draw="1.1" d="M960 470 L 1450 250"/>
-  <path class="kb-stroke" style="opacity:.55" pathLength="1" data-draw="1.6" d="M960 470 L 470 700"/>
-  <path class="kb-stroke" style="opacity:.55" pathLength="1" data-draw="2.1" d="M960 470 L 1450 700"/>
+  <path class="kb-stroke faint" pathLength="1" data-draw="0.6" d="M700 470 C 900 470, 940 230, 1140 230"/>
+  <path class="kb-stroke faint" pathLength="1" data-draw="0.9" d="M700 470 C 900 470, 940 390, 1140 390"/>
+  <path class="kb-stroke faint" pathLength="1" data-draw="1.2" d="M700 470 C 900 470, 940 550, 1140 550"/>
+  <path class="kb-stroke" pathLength="1" data-draw="1.5" d="M700 470 C 900 470, 940 710, 1140 710"/>
 </svg>
-<div class="core" data-in="0.1" data-fx="pop"><i data-icon="mic"></i><b>一段录音</b></div>
-<div class="node kb-card" style="left:470px;top:205px" data-in="0.9" data-fx="pop"><i data-icon="file-text"></i>文字稿</div>
-<div class="node kb-card" style="left:1450px;top:205px" data-in="1.4" data-fx="pop"><i data-icon="video"></i>短视频</div>
-<div class="node kb-card" style="left:470px;top:655px" data-in="1.9" data-fx="pop"><i data-icon="newspaper"></i>公众号</div>
-<div class="node kb-card on" style="left:1450px;top:655px" data-in="2.4" data-fx="pop"><i data-icon="image"></i>海报</div>
+<div class="src"><span class="kb-label" data-in="0">输入</span><b class="kb-white" data-in="0.15">一段录音</b></div>
+<div class="out" style="top:230px" data-in="1.0"><span class="kb-index">01</span><span>文字稿</span></div>
+<div class="out" style="top:390px" data-in="1.3"><span class="kb-index">02</span><span>短视频</span></div>
+<div class="out" style="top:550px" data-in="1.6"><span class="kb-index">03</span><span>公众号</span></div>
+<div class="out on" style="top:710px" data-in="1.9"><span class="kb-index">04</span><span>海报</span></div>
 <script type="module">import { mount } from './kb.js'; mount();</script>
 </body></html>

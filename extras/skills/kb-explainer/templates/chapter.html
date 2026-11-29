@@ -1,15 +1,18 @@
 <!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
 <style>
-.c { position: absolute; top: 330px; left: 0; right: 0; text-align: center; }
-.c .a { font-size: 120px; margin-top: 26px; }
-.c .b { font-size: 150px; margin-top: 8px; display: inline-block; }
+.c { position: absolute; left: var(--grid-x); top: 360px; }
+.c .no { display: flex; align-items: center; gap: 18px; }
+.c .no::after { content: ""; width: 80px; height: var(--line); background: var(--c-faint); }
+.c .a { margin-top: 36px; font: 500 var(--t-h2) var(--f-body); color: var(--c-dim); letter-spacing: .04em; }
+.c .b { margin-top: 10px; font-size: calc(140px * var(--display-scale)); }
+.c > * { width: fit-content; }
 </style></head>
 <body data-duration="2.5">
-<!-- 章节过场：章节号、白色大字、主题大字。 -->
+<!-- 章节过场：序号、一行小字说第几部分、一行大字说这一章讲什么。左对齐到网格。 -->
 <div class="c">
-  <div class="kb-tag" data-in="0">02</div>
-  <div class="kb-white a" data-in="0.2">用法二</div>
-  <div class="kb-big b" data-in="0.45" data-pop>学会你的口吻</div>
+  <div class="no kb-index" data-in="0">02</div>
+  <div class="a" data-in="0.15">用法二</div>
+  <div class="b kb-white" data-in="0.35">学会你的<span class="kb-accent">口吻</span></div>
 </div>
 <script type="module">import { mount } from './kb.js'; mount();</script>
 </body></html>

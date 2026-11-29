@@ -1,0 +1,20 @@
+/* 配色：墨白。近黑底、纯净的白，信号橙红只点一处。瑞士编辑风，干净利落，适合商业、社会、观点类。 */
+:root {
+  --palette: "mono";
+  --ink-rgb: 10 10 11;
+  --accent-rgb: 255 77 38;
+  --c-accent: rgb(var(--accent-rgb));
+  --c-text: #f4f4f1;
+  --c-dim: rgb(244 244 241 / .52);
+  --c-faint: rgb(244 244 241 / .13);
+  --c-warn: #ff4d26;
+  --c-ok: #f4f4f1;
+  --big-fill: linear-gradient(var(--c-accent), var(--c-accent));
+  --card-bg: rgb(10 10 11 / .66);
+  --card-line: rgb(244 244 241 / .1);
+  --mask-tint: rgb(0 0 0 / .1);
+  --mask-top: .74; --mask-mid: .52; --mask-bottom: .88;
+  --vignette: .45;
+  --grain: .04;
+  --bg-filter: blur(10px) grayscale(1) brightness(.75) contrast(1.05);
+}
