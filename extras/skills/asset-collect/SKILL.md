@@ -16,7 +16,8 @@ description: 用 catbus 从 YouTube、B 站、抖音、小红书等平台搜索�
 - 要 Node 22 以上和 ffmpeg（合并分轨、剪片段）。
 - 装 catbus：`npm i -g catbus-cli`。YouTube 支持在 catbus 的 GitHub 最新代码里，npm 上的 0.3.0 还没有；等发新版之前，克隆仓库 `npm ci && npm run build`，再设 `CATBUS_BIN="node <克隆目录>/dist/cli/main.js"`。
 - **在用户自己的电脑上跑**。国内平台（B 站、抖音、小红书、快手）搜索和下载要先登录：`catbus <平台> auth login` 扫码，登录态存在本机 `~/.catbus/`。云端机器是海外数据中心 IP：YouTube 能搜索，但下载会被 403 拒绝；国内平台容易触发风控。
-- 用小号登录，控制频率：自动化操作可能触发验证码、限流甚至封号。
+- **控制频率，按人类速度操作**：同一平台不要并发或连发请求，每次只跑 1 条搜索或 1 条下载，避免触发验证码、限流或封号。
+- **小红书特别注意**：`take xhs` 必须传搜索结果里**带 `xsec_token` 的完整链接**（不要传裸 ID）；如果之前触发过 461 导致 cookie 失效，先跑 `catbus xhs auth logout -a default` 再重新 `catbus xhs auth login`。
 
 ## 命令
 
@@ -58,7 +59,8 @@ node $C sources <项目文件夹> --write     # 列出项目里用到的网络�
 ## 在工作流里怎么用
 
 1. **选题和研究**（kb-explainer 第 1、2 步）：`search` 看同题视频的标题、播放量，找角度；需要时用 catbus 直接导出评论区（`catbus <平台> comment list <条目> --all -o jsonl`），整理观众真正问的问题，写进 `research.md`，挂链接。
-2. **背景实拍**：按 `shotlist.json` 每段的 `background.query` 搜索，挑画面干净、少字幕水印、镜头稳的；用 `--from/--to` 只取需要的一段（背景一般 10 到 30 秒够用），`--tags` 写上画面内容，下次直接 `list` 或 `openfilm get my-media` 找。`background.source` 填入库后的文件名。
+2. **背景实拍与水印处理**：按 `shotlist.json` 每段的 `background.query` 搜索，挑画面干净、少字幕、镜头稳的；用 `--from/--to` 只取需要的一段（背景一般 10 到 30 秒够用），`--tags` 写上画面内容，下次直接 `list` 或 `openfilm get my-media` 找。`background.source` 填入库后的文件名。
+   - **水印现状**：抖音、小红书经 `catbus` 下载的是无平台角标的原流；B 站部分稿件在左上/右上角自带 `UP主 | bilibili` 烧录水印。本工具不做破坏画质的 AI 抹除重编码——入库后用 `openfilm look <素材>` 看一眼：角落小水印在 `film.html` 里用 CSS 轻微放大裁边（如 `scale: 1.12` 或调整 `object-position`）即可推出画面外；水印压在画面中间的直接换一条。
 3. **产品演示、证据画面**：讲某个工具时，下载它官方的演示视频，截需要的几秒做证据窗。
 4. **拆参考片**：下载同类爆款，交给 rea-video 等工具拆结构和节奏。
 5. **交付前**：跑 `sources <项目> --write`，来源统一记进 `assets/SOURCES.md`。

@@ -139,9 +139,11 @@ async function cmdSearch(/** @type {string[]} */ pos, /** @type {Record<string, 
   if (flags.json) { console.log(JSON.stringify(items, null, 2)); return; }
   items.forEach((it, i) => {
     const views = it.stats?.views != null ? ` · ${it.stats.views} 播放` : '';
-    console.log(`${i + 1}. ${it.title || '(无标题)'}\n   id ${it.id} · ${it.author?.name || '未知作者'}${views} · ${it.created_at?.slice(0, 10) || ''}\n   ${it.url}`);
+    const title = it.title || it.text || it.desc || '(无标题)';
+    console.log(`${i + 1}. ${String(title).replace(/\s+/g, ' ').slice(0, 60)}\n   id ${it.id} · ${it.author?.name || '未知作者'}${views} · ${it.created_at?.slice(0, 10) || ''}\n   ${it.url}`);
   });
   if (!items.length) console.log('没有结果。');
+  else if (platform === 'xhs') console.log(`\n入库：take xhs "<上面带 xsec_token 的完整链接>" [--from 秒 --to 秒]`);
   else console.log(`\n入库：take ${platform} <id> [--from 秒 --to 秒]`);
 }
 
@@ -211,10 +213,11 @@ async function cmdTake(/** @type {string[]} */ pos, /** @type {Record<string, st
         if (got.ok && got.data && !Array.isArray(got.data)) meta = got.data;
       } catch { /* best-effort */ }
     }
-    const id = String(meta.id || item).replace(/^.*[/=]/, '');
+    const id = String(meta.id || item).replace(/^.*[/=]/, '').replace(/\?.*$/, '');
+    const title = String(meta.title || meta.text || meta.desc || '').replace(/\s+/g, ' ').trim();
     const dest = join(await libraryDir(), platform);
     await mkdir(dest, { recursive: true });
-    const stem = `${slug(meta.title)}__${platform}-${slug(id)}${cut.from != null || cut.to != null ? `__${cut.from ?? 0}-${cut.to ?? 'end'}s` : ''}`;
+    const stem = `${slug(title)}__${platform}-${slug(id)}${cut.from != null || cut.to != null ? `__${cut.from ?? 0}-${cut.to ?? 'end'}s` : ''}`;
     const built = await assemble(tmp, join(tmp, 'asset'), cut);
     const final = join(dest, stem + extname(built));
     await copyFile(built, final);
@@ -226,7 +229,7 @@ async function cmdTake(/** @type {string[]} */ pos, /** @type {Record<string, st
       kind: kindOf(final),
       license: typeof flags.license === 'string' ? flags.license : null,
       attribution: `${meta.author?.name || '未知作者'} · ${meta.url || item}`,
-      source: { platform, id, url: meta.url || item, title: meta.title || null, author: meta.author ? { name: meta.author.name, url: meta.author.url } : null, published_at: meta.created_at || null },
+      source: { platform, id, url: meta.url || item, title: title || null, author: meta.author ? { name: meta.author.name, url: meta.author.url } : null, published_at: meta.created_at || null },
       clip: cut.from != null || cut.to != null ? cut : null,
       media: info ? { duration: info.duration, width: info.width, height: info.height } : null,
       tags: typeof flags.tags === 'string' ? flags.tags.split(/[,，]/).map((t) => t.trim()).filter(Boolean) : [],
@@ -237,7 +240,7 @@ async function cmdTake(/** @type {string[]} */ pos, /** @type {Record<string, st
     await writeFile(final + SIDE, JSON.stringify(record, null, 2) + '\n');
     await appendFile(join(await libraryDir(), 'index.jsonl'), JSON.stringify({ ...record, path: relative(await libraryDir(), final) }) + '\n');
     console.log(`已入库：${final}`);
-    console.log(`在项目里用：openfilm get my-media --prompt "${slug(meta.title).slice(0, 20)}"，再 --take <id>`);
+    console.log(`在项目里用：openfilm get my-media --prompt "${slug(title).slice(0, 20)}"，再 --take <id>`);
   } finally {
     await rm(tmp, { recursive: true, force: true });
   }
