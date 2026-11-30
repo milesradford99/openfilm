@@ -18,6 +18,8 @@
 
 `check-design.mjs` 会按这条检查每一页。
 
+**避免 `data-duration` 截断动画**：配音后按真实时长把 `film.html` 里的 `#t=0,out` 拉长时，必须同步把对应画面页的 `<body data-duration="…">` 调到 `>= out`。否则 OpenFilm 会把 `frame(t)` 的时间截断在旧的 `data-duration`，导致每幕后半段动画直接静止卡住。`check-design.mjs` 传入项目文件夹时会自动检查这一项。
+
 音效用法：
 - whoosh：卡片滑入、章节转场
 - pop：小卡片、图标、圆点出现
