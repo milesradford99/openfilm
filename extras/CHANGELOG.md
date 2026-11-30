@@ -1,5 +1,12 @@
 # 更新记录
 
+## v0.3 · 2026-11-30（第一部读书科普片《概率论沉思录》第 1 集）
+
+- **新组件 3 个**：证据拔河 `meter.html`、小票 `receipt.html`、武器卡 `weapon.html`，在“系列与推理”一类。
+- **豆包 TTS 3.0**：`scripts/tts3.mjs` 按片配音，支持行内情绪标签，逐字时间直接做字幕；`references/voiceover.md` 第 7 节记了接口、能用的音色和坑。
+- **命令行加字幕轨**：`scripts/captions.mjs`，云端不开 Studio 时用，调用的是 Studio 自己的同一个函数。
+- **背景素材**：云端访问不了 Pexels、Pixabay，但能直接下 Mixkit（免费可商用，不用署名），见 `references/design-system.md` 的背景视频一节。
+
 ## v0.2 · 2026-11-29
 
 这一版做两件事：把画面风格抽成设计系统，组件从 12 个扩到 34 个。

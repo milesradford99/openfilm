@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+/* 小票：一张收据卡片，几行明细逐行打出，最后一行金额砸下。用在“翻出一张单据”的情节。 */
+.rc { left: 50%; margin-left: -330px; top: 150px; width: 660px; padding: 56px 64px 60px; }
+.rc .shop { font: 600 var(--t-h2) var(--f-body); color: var(--c-text); text-align: center; letter-spacing: .2em; }
+.rc .meta { margin-top: var(--s-2); font: 400 var(--t-label) var(--f-mono); color: var(--c-dim); text-align: center; }
+.rc .line { margin-top: var(--s-4); border-top: 2px dashed var(--c-faint); }
+.rc .row { display: flex; justify-content: space-between; margin-top: var(--s-3); font: 400 var(--t-small) var(--f-mono); color: var(--c-dim); }
+.rc .sum { display: flex; justify-content: space-between; align-items: baseline; margin-top: var(--s-4); }
+.rc .sum span { font: 500 var(--t-small) var(--f-body); color: var(--c-dim); }
+.rc .sum b { font-size: var(--t-h1); }
+</style></head>
+<body data-duration="3.8">
+<!-- 小票：改店名、明细和金额。金额是这一镜唯一的重点色。 -->
+<div class="kb-card rc" data-in="0" data-fx="up">
+  <div class="shop">珠宝店</div>
+  <div class="meta">2026-11-12 21:48</div>
+  <div class="line"></div>
+  <div class="row" data-in="0.5" data-fx="fade"><span>商品</span><span>×1</span></div>
+  <div class="row" data-in="0.8" data-fx="fade"><span>付款方式</span><span>银行卡</span></div>
+  <div class="line"></div>
+  <div class="sum"><span>合计</span><b class="kb-big kb-num" data-in="1.6" data-fx="slam">¥38,000</b></div>
+</div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
+</body></html>

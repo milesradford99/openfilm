@@ -134,7 +134,14 @@ export function along(el, path, p) {
 export function grain(el, t) { const turb = el.querySelector('feTurbulence'); if (turb) turb.setAttribute('seed', String(Math.floor(t * 12) % 97)); }
 
 /** 等字体和图片都加载完再开始画 */
-export const ready = () => Promise.all([document.fonts.ready,
+// 中文字体是按字切片按需下载的：先把页面里所有字（含还没出场的、SVG 里的）的切片都要下来，第一帧才不会缺字
+const preloadGlyphs = () => {
+  const text = document.body.textContent.replace(/\s+/g, '');
+  const cs = getComputedStyle(document.documentElement);
+  const fams = ['--f-display', '--f-body', '--f-label', '--f-num', '--f-mono'].map((k) => cs.getPropertyValue(k).trim()).filter(Boolean);
+  return Promise.all([...new Set(fams)].flatMap((f) => ['400', '500', '600', '700', '900'].map((w) => document.fonts.load(`${w} 40px ${f}`, text).catch(() => null))));
+};
+export const ready = () => Promise.all([preloadGlyphs().then(() => document.fonts.ready),
   ...[...document.images].map((img) => img.complete ? null : new Promise((r) => { img.onload = img.onerror = r; }))]);
 
 /** 单行锚点放不下时缩小字号。只在字体加载后算一次，不随 t 变化，所以不影响确定性。

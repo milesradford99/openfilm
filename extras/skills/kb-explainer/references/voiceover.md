@@ -56,3 +56,14 @@
 - 默认用豆包 TTS 2.0（`DOUBAO_SPEECH_API_KEY`），它给逐词时间戳。一片调用一次 `openfilm get tts --out <片编号>_<指纹前 8 位> --text … --voice …`，文件落在 `assets/audio/vo/<片编号>_<指纹前 8 位>.wav`，旁边的 `.vtt` 是这一片的字幕。
 - 调用前先查 `assets/audio/vo/manifest.json`：指纹相同的片直接沿用，不再调用。
 - 不确定某个参数会不会改变音色时，先问用户，不要自己试。
+
+## 7. 豆包 TTS 3.0（行内情绪标签）
+
+2026-11-30 起《概率论沉思录》系列用 3.0。和 2.0 是两套接口：
+- Key：环境变量 `DOUBAO_TTS3_API_KEY`；接口 `POST https://voice.cn-beijing.volces.com/api/v3/text-to-speech/<音色id>/streaming`，头 `X-Api-Key`。
+- 情绪写在文本里：半角方括号英文标签，如 `[curious]`、`[serious]`、`[whispering]`，管到下一个标签为止；`[laughs]`、`[sighs]` 这类是插一个声音。标签不会念出来，Studio 的字幕也会去掉它。稿子里每片写成 `**01** \`[curious]\` 正文`。
+- 只能用 `*_v3_uranus_bigtts` 音色，而且要账号开通了才行：没开通的音色返回 403 `requested resource not granted`（不扣钱）。已确认这个账号能用：快乐小东（`multi_male_kuailexiaodong_v3_uranus_bigtts`，系列定的音色）、深夜播客、悬疑解说、知性女声、儒雅逸辰、悠悠君子、温柔小雅、阳光青年、团子；云舟、小天不能用。
+- 语气别太夸张：口播用平稳的标签（`thoughtful`、`serious`、`soft`、`reassuring`），少用 `surprised`、`nervous`、`laughs` 这类一惊一乍的；再加 `--instructions "语气平稳自然，像跟朋友聊天，不夸张"`（写进 `voice_settings.instructions`）。
+- 不要传 `language_code: zh-CN`（这个区域不支持），默认 auto 即可。
+- `enable_subtitle: true` 返回逐字时间。偶尔一片（实测 90 字的一片）不返回时间，`tts3.mjs` 会按字数比例估，字幕照样有，只是对时粗一点。
+- 用 `scripts/tts3.mjs` 生成：按指纹跳过没改的片，写 mp3 和同名 `.vtt`，记 `manifest.json` 和 `ledger.json`。没开 Studio 时再跑 `scripts/captions.mjs <项目>` 加字幕轨。
