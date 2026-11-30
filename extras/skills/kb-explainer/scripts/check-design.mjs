@@ -83,11 +83,12 @@ export function checkProject(dir) {
   for (const m of film.matchAll(/<iframe\b[^>]*\bsrc=["']([^"']+)["']/g)) {
     const rawSrc = m[1];
     const [pathPart, hashPart = ''] = rawSrc.split('#');
+    if (/^[a-z][a-z0-9+.-]*:/i.test(pathPart)) continue; // https:、data: 这类地址不归这里查
     if (pathPart.includes('?')) {
-      problems.push(`film.html：<iframe> 的 src 不能带查询参数（${rawSrc}），OpenFilm 校验会拒收`);
+      problems.push(`film.html：<iframe> 的 src 不能带查询参数（${rawSrc}）：OpenFilm 把 ? 当成文件名的一部分，会找不到页面；要传参数就另存一页`);
       continue;
     }
-    const sm = pathPart.match(/^scenes\/([^/]+\.html)$/);
+    const sm = pathPart.match(/^(?:\.\/)?scenes\/([^/]+\.html)$/);
     const tm = hashPart.match(/^t=[\d.]+,([\d.]+)/);
     if (sm && tm) {
       const sceneFile = join(dir, 'scenes', sm[1]);
