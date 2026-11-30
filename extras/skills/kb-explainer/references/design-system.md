@@ -38,6 +38,8 @@
 
 背景视频：`<video src="assets/bg/xxx.mp4#t=…" class="kb-bg" muted style="animation: kb-push var(--clip-length) linear both">`。重虚化之后实拍只是质感，不和前景抢；起始放大到 1.04，避免虚化后边缘露黑。
 
+**素材从哪来**：云端下不了 Pexels、Pixabay，可以直接下 Mixkit（`https://mixkit.co/free-stock-video/<关键词>/` 找片，文件在 `https://assets.mixkit.co/videos/<编号>/<编号>-720.mp4`，免费可商用、不用署名）；背景要重虚化，720p 就够。国内平台的素材用 catbus 在用户电脑上下。
+
 没有视频时用 16:9 静态摄影图，时长也写在 `#t=` 里（从第几秒到第几秒），不用 `dur` 属性：
 
 ```html
