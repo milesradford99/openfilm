@@ -52,3 +52,23 @@ test('项目：背景滤镜要跟主题走，不能手写字幕轨', () => {
     assert.deepEqual(checkProject(dir), []);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('项目：能抓到 film.html 超过页面 data-duration 的截断和带查询参数的 iframe src', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'kb-project-dur-'));
+  try {
+    cpSync(templates, join(dir, 'scenes'), { recursive: true });
+    writeFileSync(join(dir, 'scenes', 'theme.css'), '@import "themes/palette-amber.css";\n@import "themes/type-song.css";\n@import "themes/motion-calm.css";\n');
+    writeFileSync(join(dir, 'scenes', 'short.html'), `<!doctype html><html><head><link rel="stylesheet" href="kb.css"></head>
+<body data-duration="6.0"><b data-in="0.2">早</b><script type="module">import { mount } from './kb.js'; mount();</script></body></html>`);
+    writeFileSync(join(dir, 'film.html'), `<style>.kb-bg { object-fit: cover; filter: blur(10px) saturate(.55) brightness(.8) sepia(.12); }</style>
+<iframe src="scenes/short.html#t=0,12.4"></iframe>
+<iframe src="scenes/short.html?t1=5#t=0,6"></iframe>
+<iframe src="./scenes/short.html#t=0,9"></iframe>
+<iframe src="scenes/short.html#t=1,6"></iframe>`);
+    const p = checkProject(dir).join('\n');
+    assert.match(p, /scenes\/short\.html 播到 12\.4 秒，超过页面的 data-duration="6\.0"，后半段动画会卡住/);
+    assert.match(p, /src 不能带查询参数/);
+    assert.match(p, /播到 9 秒/, '带 ./ 的路径也要查');
+    assert.doesNotMatch(p, /播到 6 秒/, '没超过 data-duration 的不报');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

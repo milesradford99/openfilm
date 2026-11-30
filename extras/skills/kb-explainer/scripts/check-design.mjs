@@ -8,7 +8,8 @@
 //   5. 每页最后一个动作之后留够停留时间（见 holdFor），观众来得及看。
 // 传项目文件夹（里面有 film.html 和 scenes/）时，先按上面检查 scenes/，再查项目本身：
 //   6. film.html 里 .kb-bg 的滤镜和 scenes/theme.css 选的配色的 --bg-filter 一致（换主题后常忘改）；
-//   7. film.html 里没有手写 <track kind="captions">（Studio 会按 .vtt 自动加字幕轨，手写会叠出两层）。
+//   7. film.html 里没有手写 <track kind="captions">（Studio 会按 .vtt 自动加字幕轨，手写会叠出两层）；
+//   8. film.html 里每个 <iframe src="scenes/…#t=in,out"> 的 out 不超过该页的 data-duration（否则后半段动画会被截断卡住），且 src 不带 ? 查询参数。
 // 没问题时什么都不打印、退出码 0；有问题逐条列出、退出码 1。
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -78,6 +79,27 @@ export function checkProject(dir) {
   if (pal && bg) {
     const want = readFileSync(join(dir, 'scenes', 'themes', pal[1]), 'utf8').match(/--bg-filter:\s*([^;]+)/);
     if (want && norm(want[1]) !== norm(bg[1])) problems.push(`film.html：.kb-bg 的滤镜是 ${norm(bg[1])}，当前配色 ${pal[1]} 要的是 ${norm(want[1])}`);
+  }
+  for (const m of film.matchAll(/<iframe\b[^>]*\bsrc=["']([^"']+)["']/g)) {
+    const rawSrc = m[1];
+    const [pathPart, hashPart = ''] = rawSrc.split('#');
+    if (/^[a-z][a-z0-9+.-]*:/i.test(pathPart)) continue; // https:、data: 这类地址不归这里查
+    if (pathPart.includes('?')) {
+      problems.push(`film.html：<iframe> 的 src 不能带查询参数（${rawSrc}）：OpenFilm 把 ? 当成文件名的一部分，会找不到页面；要传参数就另存一页`);
+      continue;
+    }
+    const sm = pathPart.match(/^(?:\.\/)?scenes\/([^/]+\.html)$/);
+    const tm = hashPart.match(/^t=[\d.]+,([\d.]+)/);
+    if (sm && tm) {
+      const sceneFile = join(dir, 'scenes', sm[1]);
+      if (existsSync(sceneFile)) {
+        const out = Number(tm[1]);
+        const dm = readFileSync(sceneFile, 'utf8').match(/<body[^>]*data-duration="([\d.]+)"/);
+        if (dm && out > Number(dm[1]) + 1e-6) {
+          problems.push(`film.html：scenes/${sm[1]} 播到 ${out} 秒，超过页面的 data-duration="${dm[1]}"，后半段动画会卡住（把 data-duration 同步到 >= ${out}）`);
+        }
+      }
+    }
   }
   return problems;
 }
