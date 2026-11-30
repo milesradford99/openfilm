@@ -1,4 +1,4 @@
-// 豆包 TTS 3.0 分片配音（行内情绪标签）：node tts3.mjs <script.md> <项目文件夹> [--only 01,02] [--voice 音色id]
+// 豆包 TTS 3.0 分片配音（行内情绪标签）：node tts3.mjs <script.md> <项目文件夹> [--only 01,02] [--voice 音色id] [--instructions 语气说明]
 // script.md 里每片写成：**01** `[curious]` 正文……；Key 读环境变量 DOUBAO_TTS3_API_KEY。
 // 每片一个 mp3 + 同名 .vtt（逐字时间），指纹相同的片跳过；付费调用记进 ledger.json。
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
@@ -7,11 +7,12 @@ import { join } from 'node:path';
 const { spokenLines, vttOf } = await import(new URL('../../../../packages/openfilm/studio/server/transcripts.mjs', import.meta.url).href).catch(() => import(process.env.OPENFILM_TRANSCRIPTS || 'openfilm/studio/server/transcripts.mjs'));
 
 const [scriptPath, project] = process.argv.slice(2);
-if (!scriptPath || !project) { console.error('用法：node tts3.mjs <script.md> <项目文件夹> [--only 01,02] [--voice 音色id]'); process.exit(2); }
+if (!scriptPath || !project) { console.error('用法：node tts3.mjs <script.md> <项目文件夹> [--only 01,02] [--voice 音色id] [--instructions 语气说明]'); process.exit(2); }
 const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
 const only = arg('--only')?.split(',');
-const voice = arg('--voice') || 'multi_male_shenyeboke_v3_uranus_bigtts'; // 深夜播客 3.0
+const voice = arg('--voice') || 'multi_male_kuailexiaodong_v3_uranus_bigtts'; // 快乐小东 3.0
 const model = 'doubao-seed-tts-3.0';
+const instructions = arg('--instructions'); // 整体语气，如“语气平稳自然，不夸张”
 const key = process.env.DOUBAO_TTS3_API_KEY;
 if (!key) { console.error('DOUBAO_TTS3_API_KEY missing'); process.exit(2); }
 
@@ -21,7 +22,7 @@ const dir = join(project, 'assets/audio/vo'); mkdirSync(dir, { recursive: true }
 const manPath = join(dir, 'manifest.json'), ledPath = join(dir, 'ledger.json');
 const man = existsSync(manPath) ? JSON.parse(readFileSync(manPath, 'utf8')) : {};
 const led = existsSync(ledPath) ? JSON.parse(readFileSync(ledPath, 'utf8')) : [];
-const settings = { output_format: { format: 'mp3', sample_rate: 44100, bit_rate: 160000 } };
+const settings = { output_format: { format: 'mp3', sample_rate: 44100, bit_rate: 160000 }, ...(instructions ? { voice_settings: { instructions: [instructions] } } : {}) };
 
 for (const s of segs) {
   if (only && !only.includes(s.id)) continue;
