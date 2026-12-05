@@ -72,7 +72,12 @@ const norm = (s) => s.replace(/\s+/g, ' ').replace(/\s*;?\s*$/, '').trim();
 export function checkProject(dir) {
   const problems = checkDesign(join(dir, 'scenes')).map((p) => `scenes/${p}`);
   const film = readFileSync(join(dir, 'film.html'), 'utf8');
-  if (/<track[^>]*kind=["']?captions/.test(film)) problems.push('film.html：手写了 <track kind="captions">，删掉它，Studio 会按配音的 .vtt 自动加字幕轨');
+  // Studio（或 scripts/captions.mjs）按配音生成的字幕轨可以留；它的文件开头有 “NOTE Captions of what is said” 标记
+  for (const m of film.matchAll(/<track[^>]*kind=["']?captions[^>]*>/g)) {
+    const src = m[0].match(/src="([^"]+)"/)?.[1];
+    let made = false; try { made = /^NOTE Captions of what is said/m.test(readFileSync(join(dir, src), 'utf8')); } catch {}
+    if (!made) problems.push('film.html：手写了 <track kind="captions">，删掉它，Studio 会按配音的 .vtt 自动加字幕轨');
+  }
   const pal = readFileSync(join(dir, 'scenes', 'theme.css'), 'utf8').match(/^\s*@import\s+["']?(?:\.\/)?themes\/(palette-[\w-]+\.css)/m);
   const bg = film.match(/\.kb-bg\s*\{[^}]*?filter:\s*([^;}]+)/);
   if (pal && bg) {

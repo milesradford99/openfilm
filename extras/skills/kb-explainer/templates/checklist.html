@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+/* 卡点清单：报告第 6 节的 7 项逐项过一遍，然后其余压暗，只留核心卡点，右边写出它是什么。
+   data-steps 的第一个时间一到，列表带 data-at="1"：非核心项变暗，核心项变重点色。 */
+.l { position: absolute; left: var(--grid-x); top: 250px; width: 640px; }
+.it { display: flex; align-items: baseline; gap: 28px; padding: 14px 0; border-bottom: 1px solid var(--c-faint); }
+.it span:last-child { font: 500 var(--t-body) var(--f-body); color: var(--c-text); transition: none; }
+.l[data-at="1"] .it span:last-child { color: var(--c-faint); }
+.l[data-at="1"] .it.core span { color: var(--c-accent); }
+.side { position: absolute; left: 1000px; top: 420px; width: 760px; }
+.side p { margin: 24px 0 0; font: 500 var(--t-body) var(--f-body); line-height: 1.5; color: var(--c-dim); }
+</style></head>
+<body data-duration="7">
+<!-- 卡点清单：7 项是报告模板第 6 节的固定口径，每集只改哪一项是核心（class="core"）、右边的大字和一行解释、两个时间。 -->
+<div class="kb-head left" data-in="0"><b>卡在哪</b></div>
+<div class="l" data-steps="3.4">
+  <div data-stagger="0.3" data-step="0.3">
+    <div class="it"><span class="kb-index">01</span><span>数据</span></div>
+    <div class="it"><span class="kb-index">02</span><span>监管与合规</span></div>
+    <div class="it core"><span class="kb-index">03</span><span>责任归属</span></div>
+    <div class="it"><span class="kb-index">04</span><span>老系统集成</span></div>
+    <div class="it"><span class="kb-index">05</span><span>组织与培训</span></div>
+    <div class="it"><span class="kb-index">06</span><span>成本与付费意愿</span></div>
+    <div class="it"><span class="kb-index">07</span><span>效果是否成立</span></div>
+  </div>
+</div>
+<div class="side">
+  <div class="kb-white kb-xl" data-in="3.6">责任不能外包</div>
+  <p data-in="4.0">核一份自信的错稿，可能比自己写还慢</p>
+</div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
+</body></html>

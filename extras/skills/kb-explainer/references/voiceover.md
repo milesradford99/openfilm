@@ -55,4 +55,28 @@
 
 - 默认用豆包 TTS 2.0（`DOUBAO_SPEECH_API_KEY`），它给逐词时间戳。一片调用一次 `openfilm get tts --out <片编号>_<指纹前 8 位> --text … --voice …`，文件落在 `assets/audio/vo/<片编号>_<指纹前 8 位>.wav`，旁边的 `.vtt` 是这一片的字幕。
 - 调用前先查 `assets/audio/vo/manifest.json`：指纹相同的片直接沿用，不再调用。
+- 云端会话里 `openfilm get tts` 可能显示“Not connected here”（环境变量里有 key 也一样）。这时用 `node scripts/tts2.mjs <segs.json> <项目文件夹> [--voice …]`：调的是 OpenFilm 同一个 `doubaoTts`，写 `.wav`、按句切好的 `.vtt`、`manifest.json`（含逐字时间）和 `ledger.json`。2026-12-05 法律集 32 段、3,203 字就是这样配的。
+- 快乐小东有两个版本：2.0 是 `zh_male_kuailexiaodong_uranus_bigtts`（不带情绪标签），3.0 是 `multi_male_kuailexiaodong_v3_uranus_bigtts`（见第 7 节）。
 - 不确定某个参数会不会改变音色时，先问用户，不要自己试。
+
+## 字幕断句
+
+字幕由 `scripts/subtitles.mjs <项目目录>` 生成：读 film.html 里的配音轨和 manifest 的字级时间戳（有 `cut` 用 `cut`），写 `captions/中文.vtt`。不要手写字幕轨。法律集 v1 按字数硬切，用户说“乱断句”，规则如下：
+
+1. **先按标点断**：逗号、句号、问号、顿号、冒号、破折号、括号都是断点。引号书名号不当断点，也不上屏；问号叹号保留。
+2. **按意思合并**：短于 6 个字的分句和下一句合成一行，但只在同一句话里合（不跨句号、问号、叹号），合起来不超过 16 字。
+3. **长句均分**：超过 16 字的分句按词边界（`Intl.Segmenter`）切成长度接近的几行，不切出一长一短。
+4. **不拆词**：数字连同量词（三千四百多人、百分之七点五、一年级）、英文单词、常用词（律所、律师、合伙人、当事人……）不拆；“的了着”等不放行首，“把被和跟对给在从让”等不放行尾。宁可在空格、“是/就/也/但”前，“了/的”后断。
+5. **时间**：每行至少 0.8 秒，相邻两行间隔小于 0.3 秒时接上，不闪。
+6. 计行宽时英文单词两个字母算一个字。生成后打印每行字数范围，超过 16 字或少于 4 字的行再看一眼。
+
+## 7. 豆包 TTS 3.0（行内情绪标签）
+
+2026-11-30 起《概率论沉思录》系列用 3.0。和 2.0 是两套接口：
+- Key：环境变量 `DOUBAO_TTS3_API_KEY`；接口 `POST https://voice.cn-beijing.volces.com/api/v3/text-to-speech/<音色id>/streaming`，头 `X-Api-Key`。
+- 情绪写在文本里：半角方括号英文标签，如 `[curious]`、`[serious]`、`[whispering]`，管到下一个标签为止；`[laughs]`、`[sighs]` 这类是插一个声音。标签不会念出来，Studio 的字幕也会去掉它。稿子里每片写成 `**01** \`[curious]\` 正文`。
+- 只能用 `*_v3_uranus_bigtts` 音色，而且要账号开通了才行：没开通的音色返回 403 `requested resource not granted`（不扣钱）。已确认这个账号能用：快乐小东（`multi_male_kuailexiaodong_v3_uranus_bigtts`，系列定的音色）、深夜播客、悬疑解说、知性女声、儒雅逸辰、悠悠君子、温柔小雅、阳光青年、团子；云舟、小天不能用。
+- 语气别太夸张：口播用平稳的标签（`thoughtful`、`serious`、`soft`、`reassuring`），少用 `surprised`、`nervous`、`laughs` 这类一惊一乍的；再加 `--instructions "语气平稳自然，像跟朋友聊天，不夸张"`（写进 `voice_settings.instructions`）。
+- 不要传 `language_code: zh-CN`（这个区域不支持），默认 auto 即可。
+- `enable_subtitle: true` 返回逐字时间。偶尔一片（实测 90 字的一片）不返回时间，`tts3.mjs` 会按字数比例估，字幕照样有，只是对时粗一点。
+- 用 `scripts/tts3.mjs` 生成：按指纹跳过没改的片，写 mp3 和同名 `.vtt`，记 `manifest.json` 和 `ledger.json`。没开 Studio 时再跑 `scripts/captions.mjs <项目>` 加字幕轨。

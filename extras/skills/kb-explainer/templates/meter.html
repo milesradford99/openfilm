@@ -1,0 +1,39 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+/* 证据拔河：一根横轴，中线是“五五开”，指针随证据往一边挪。上方写这一条证据。
+   指针位置 --x 从 -1（左端）到 1（右端），用 data-keys 写：data-keys="0: x=0; 1.4: x=0.15"。 */
+.clue { position: absolute; left: var(--grid-x); top: 300px; }
+.clue .kb-white { margin-top: var(--s-4); }
+.meter { position: absolute; left: 260px; width: 1400px; top: 740px; height: 120px; --x: 0; }
+.meter .axis { position: absolute; left: 0; right: 0; top: 60px; height: var(--line); background: var(--c-faint); transform-origin: left; scale: var(--draw, 1) 1; }
+.meter .tick { position: absolute; top: 50px; width: var(--line); height: 22px; background: var(--c-faint); }
+.meter .mid { position: absolute; left: 700px; top: 36px; width: var(--line); height: 50px; background: var(--c-dim); }
+.meter .end { position: absolute; top: 96px; font: 500 var(--t-small) var(--f-body); color: var(--c-dim); }
+.meter .end.l { left: 0; } .meter .end.r { right: 0; }
+.meter .end.c { left: 600px; width: 200px; text-align: center; font: 500 var(--t-label) var(--f-label); letter-spacing: .12em; }
+.meter .trail { position: absolute; top: 58px; height: 6px; left: calc(700px + min(0px, var(--x) * 700px)); width: calc(max(var(--x), calc(var(--x) * -1)) * 700px); background: rgb(var(--accent-rgb) / .35); }
+.meter .ptr { position: absolute; top: 24px; left: calc(700px + var(--x) * 700px); width: 6px; height: 78px; margin-left: -3px; background: var(--c-accent); border-radius: 3px; }
+.meter .end.c, .meter .ask { white-space: nowrap; }
+.meter .ask { position: absolute; left: 500px; width: 400px; text-align: center; top: -40px; font: 500 var(--t-small) var(--f-body); color: var(--c-text); }
+</style></head>
+<body data-duration="5">
+<!-- 证据拔河：讲“证据只给方向”的招牌画面，全系列复用。
+     改上面的线索文字（建议 10 字以内）、两端的标签、指针的关键帧。
+     同一个问题跨几镜复用时，下一镜的第一个关键帧写成上一镜的终点，指针就是连续的。 -->
+<div class="clue">
+  <div class="kb-label" data-in="0">线索 01</div>
+  <div class="kb-white kb-xl" data-fit="1500" data-in="0.2">手机一响就扣过去</div>
+</div>
+<div class="meter" data-keys="0: x=0; 1.6: x=0.15">
+  <div class="axis" data-draw="0" data-dur="0.6"></div>
+  <div class="tick" style="left:140px" data-in="0.3" data-fx="fade"></div><div class="tick" style="left:280px" data-in="0.3" data-fx="fade"></div><div class="tick" style="left:420px" data-in="0.3" data-fx="fade"></div><div class="tick" style="left:560px" data-in="0.3" data-fx="fade"></div>
+  <div class="tick" style="left:840px" data-in="0.3" data-fx="fade"></div><div class="tick" style="left:980px" data-in="0.3" data-fx="fade"></div><div class="tick" style="left:1120px" data-in="0.3" data-fx="fade"></div><div class="tick" style="left:1260px" data-in="0.3" data-fx="fade"></div>
+  <div class="mid" data-in="0.2" data-fx="fade"></div>
+  <div class="end l" data-in="0.4">没事</div>
+  <div class="end c" data-in="0.4">五五开</div>
+  <div class="end r" data-in="0.4">有事</div>
+  <div class="trail"></div>
+  <div class="ptr" data-in="0.5" data-fx="fade"></div>
+</div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
+</body></html>

@@ -1,0 +1,163 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+/* 小林的故事（第 01 到 04 片）：一整段连续的情景戏，镜头在客厅、门口、衣架之间平移，不硬切。 */
+:root {
+  --fig-top: color-mix(in srgb, var(--c-text) 78%, rgb(var(--ink-rgb)));
+  --fig-legs: color-mix(in srgb, var(--c-text) 34%, rgb(var(--ink-rgb)));
+  --fig-skin: color-mix(in srgb, var(--c-text) 92%, rgb(var(--accent-rgb)));
+  --fig-hair: color-mix(in srgb, var(--c-text) 22%, rgb(var(--ink-rgb)));
+  --bf-top: color-mix(in srgb, var(--c-text) 48%, rgb(var(--ink-rgb)));
+}
+svg.stage { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+.line { fill: none; stroke: var(--c-faint); stroke-width: 2; }
+.line.b { stroke: var(--c-dim); stroke-width: 3; }
+.solid { fill: color-mix(in srgb, var(--c-text) 8%, transparent); stroke: var(--c-faint); stroke-width: 2; }
+.bubble rect { fill: var(--c-text); }
+.bubble text { font: 600 34px var(--f-body); fill: rgb(var(--ink-rgb)); text-anchor: middle; }
+.night { position: absolute; inset: 0; background: rgb(var(--ink-rgb)); pointer-events: none; }
+.clue { position: absolute; left: var(--grid-x); top: 150px; }
+.clue .h2 { font: 600 var(--t-h2) var(--f-body); color: var(--c-text); margin-top: var(--s-2); }
+.hud { position: absolute; left: 1060px; top: 110px; width: 1400px; height: 140px; scale: .5; transform-origin: 0 0; --x: 0; }
+.hud .axis { position: absolute; left: 0; right: 0; top: 60px; height: 3px; background: var(--c-faint); }
+.hud .mid { position: absolute; left: 700px; top: 36px; width: 3px; height: 50px; background: var(--c-dim); }
+.hud .end { position: absolute; top: 92px; font: 500 40px var(--f-body); color: var(--c-dim); }
+.hud .end.l { left: 0; } .hud .end.r { right: 0; }
+.hud .trail { position: absolute; top: 56px; height: 10px; left: 700px; width: calc(var(--x) * 700px); background: rgb(var(--accent-rgb) / .4); }
+.hud .ptr { position: absolute; top: 18px; left: calc(700px + var(--x) * 700px); width: 10px; height: 90px; margin-left: -5px; background: var(--c-accent); border-radius: 5px; }
+.hud .ttl { position: absolute; left: 0; top: -40px; font: 500 40px var(--f-body); color: var(--c-text); letter-spacing: .1em; }
+.rc { left: 50%; margin-left: -300px; top: 170px; width: 600px; padding: 50px 60px 54px; }
+.rc .shop { font: 600 var(--t-h2) var(--f-body); color: var(--c-text); text-align: center; letter-spacing: .2em; }
+.rc .meta { margin-top: var(--s-2); font: 400 var(--t-label) var(--f-mono); color: var(--c-dim); text-align: center; }
+.rc .ln { margin-top: var(--s-4); border-top: 2px dashed var(--c-faint); }
+.rc .sum { display: flex; justify-content: space-between; align-items: baseline; margin-top: var(--s-4); }
+.rc .sum span { font: 500 var(--t-small) var(--f-body); color: var(--c-dim); }
+.rc .sum b { font-size: var(--t-h1); }
+.tag { position: absolute; right: 160px; top: 60px; font: 500 var(--t-label) var(--f-label); color: var(--c-dim); letter-spacing: .14em; }
+.pill { position: absolute; left: var(--grid-x); top: 480px; }
+</style></head>
+<body data-duration="23.6">
+<svg class="stage" id="st"></svg>
+<div class="night" id="night"></div>
+<div class="tag" data-instant>情景演绎</div>
+<div class="hud" id="hud"><div class="ttl">有事？</div><div class="axis"></div><div class="mid"></div><div class="end l">没事</div><div class="end r">有事</div><div class="trail"></div><div class="ptr"></div></div>
+<div class="clue" data-in="4.0" data-out="7.5"><div class="kb-label">线索 01</div><div class="h2">手机一响就扣过去</div></div>
+<div class="clue" style="top:420px" data-in="9.7" data-out="12.4"><div class="kb-label">线索 02</div><div class="h2">每天 23 点后才回家</div></div>
+<div class="clue" style="top:420px" data-in="17.9" data-out="19.0"><div class="kb-label">线索 03</div><div class="h2">珠宝店收据</div></div>
+<div class="kb-card rc" id="rc">
+  <div class="shop">珠宝店</div><div class="meta">2026-11-12 21:48</div><div class="ln"></div>
+  <div class="sum"><span>合计</span><b class="kb-big kb-num" data-in="17.7" data-fx="slam">¥38,000</b></div>
+</div>
+<div class="kb-pill pill" style="font-size:var(--t-h2);padding:16px 40px;color:var(--c-text)" data-in="21.3" data-fx="pop">觉得有事，扣 1</div>
+<script type="module">
+import { mount, lerp, clamp, easeInOut, prog, easeOut } from './kb.js';
+import { makeFigure, poseAt, valAt, walk, blinkAt, breathe, POSES } from './figure.js';
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (parent) parent.append(e); return e; };
+const st = document.getElementById('st');
+const FLOOR = 830, S = 0.92;
+const world = el('g', {}, st);
+// ---- 布景（世界坐标）：客厅沙发、墙上的钟、门、衣架 ----
+el('line', { x1: -400, y1: FLOOR, x2: 3600, y2: FLOOR, class: 'line b' }, world);
+const seatTop = FLOOR - (188 - 92) * S + 8;
+el('rect', { x: 430, y: seatTop - 200, width: 620, height: 210, rx: 26, class: 'solid' }, world);       // 靠背
+el('rect', { x: 410, y: seatTop, width: 660, height: FLOOR - seatTop - 18, rx: 18, class: 'solid' }, world); // 坐垫
+el('line', { x1: 440, y1: FLOOR - 18, x2: 440, y2: FLOOR, class: 'line' }, world); el('line', { x1: 1040, y1: FLOOR - 18, x2: 1040, y2: FLOOR, class: 'line' }, world);
+// 落地灯
+el('line', { x1: 260, y1: FLOOR, x2: 260, y2: 420, class: 'line' }, world); el('path', { d: 'M 200 430 L 320 430 L 290 360 L 230 360 Z', class: 'solid' }, world);
+// 墙上的钟（在门的左上方）
+const CX = 1560, CY = 330;
+el('circle', { cx: CX, cy: CY, r: 70, class: 'line b' }, world);
+for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; el('line', { x1: CX + Math.sin(a) * 58, y1: CY - Math.cos(a) * 58, x2: CX + Math.sin(a) * 64, y2: CY - Math.cos(a) * 64, class: 'line' }, world); }
+const hourH = el('line', { x1: CX, y1: CY, x2: CX, y2: CY - 36, stroke: 'var(--c-text)', 'stroke-width': 6, 'stroke-linecap': 'round' }, world);
+const minH = el('line', { x1: CX, y1: CY, x2: CX, y2: CY - 54, stroke: 'var(--c-text)', 'stroke-width': 4, 'stroke-linecap': 'round' }, world);
+// 门
+const DX = 1820, DW = 200, DTOP = FLOOR - 470;
+el('rect', { x: DX, y: DTOP, width: DW, height: 470, class: 'line b' }, world);
+const light = el('rect', { x: DX + 3, y: DTOP + 3, width: DW - 6, height: 464, fill: 'var(--c-text)', opacity: 0 }, world);
+const door = el('g', {}, world);
+el('rect', { x: 0, y: 0, width: DW - 6, height: 464, fill: 'color-mix(in srgb, var(--c-text) 14%, rgb(var(--ink-rgb)))', stroke: 'var(--c-faint)', 'stroke-width': 2 }, door);
+el('circle', { cx: DW - 30, cy: 250, r: 7, fill: 'var(--c-dim)' }, door);
+// 衣架和外套
+const RX = 2480;
+el('line', { x1: RX, y1: FLOOR, x2: RX, y2: FLOOR - 520, class: 'line b' }, world); el('line', { x1: RX - 60, y1: FLOOR, x2: RX + 60, y2: FLOOR, class: 'line b' }, world);
+el('line', { x1: RX, y1: FLOOR - 500, x2: RX - 40, y2: FLOOR - 530, class: 'line b' }, world);
+el('path', { d: `M ${RX - 40} ${FLOOR - 520} q -70 20 -80 90 l -10 200 l 140 0 l -6 -200 q -10 -70 -44 -90 Z`, fill: 'var(--bf-top)', stroke: 'rgb(var(--ink-rgb))', 'stroke-width': 3 }, world);
+el('path', { d: `M ${RX - 108} ${FLOOR - 380} h 44`, class: 'line b' }, world); // 口袋
+// ---- 人物 ----
+const bf = makeFigure(world, { id: 'bf', hair: 'short', top: 'var(--bf-top)' });
+const xl = makeFigure(world, { id: 'xl', hair: 'bun' });
+// 手机（男朋友右手里）和收据（小林右手里）
+const phone = el('g', {}, bf.handR);
+el('rect', { x: -12, y: -4, width: 24, height: 42, rx: 5, fill: 'rgb(var(--ink-rgb))', stroke: 'var(--c-dim)', 'stroke-width': 2 }, phone);
+const screen = el('rect', { x: -9, y: -1, width: 18, height: 36, rx: 3, fill: 'var(--c-accent)', opacity: 0 }, phone);
+const glow = el('circle', { cx: 0, cy: 16, r: 46, fill: 'rgb(var(--accent-rgb) / .22)', opacity: 0 }, phone);
+const receipt = el('rect', { x: -14, y: 0, width: 30, height: 40, rx: 3, fill: 'var(--c-text)', opacity: 0 }, xl.handR);
+// 气泡
+const bub = el('g', { class: 'bubble', opacity: 0 }, world);
+el('rect', { x: -70, y: -46, width: 140, height: 64, rx: 22 }, bub); el('path', { d: 'M -10 16 L -24 40 L 10 16 Z', fill: 'var(--c-text)' }, bub);
+el('text', { x: 0, y: -2 }, bub).textContent = '加班';
+const night = document.getElementById('night'), hud = document.getElementById('hud'), rc = document.getElementById('rc');
+
+mount((t) => {
+  // 镜头：0 客厅 → 7.7 门口 → 12.6 衣架 → 19.2 拉远
+  const camX = valAt(t, [[0, 0], [7.7, 900, 1.4], [12.6, 1260, 1.3], [19.1, 1100, 1.4]]);
+  const zoom = valAt(t, [[0, 1], [19.1, 0.92, 1.4]]);
+  world.setAttribute('transform', `translate(960 ${FLOOR}) scale(${zoom}) translate(${-960 - camX} ${-FLOOR})`);
+  night.style.opacity = String(valAt(t, [[0, 0], [7.8, 0.28, 1.6], [12.6, 0.12, 1]]));
+  // 钟：第二周起时间飞转，停在 23:07
+  const hrs = valAt(t, [[0, 21.5], [7.9, 23 + 7 / 60, 2.0]]);
+  minH.setAttribute('transform', `rotate(${(hrs % 1) * 360 + Math.floor(hrs - 21.5) * 360} ${CX} ${CY})`);
+  hourH.setAttribute('transform', `rotate(${(hrs % 12) * 30} ${CX} ${CY})`);
+  // 门：10.0 打开，11.7 关上
+  const open = valAt(t, [[0, 0], [10.0, 1, 0.5], [11.9, 0, 0.6]]);
+  door.setAttribute('transform', `translate(${DX + 3} ${DTOP + 3}) scale(${1 - 0.82 * open} 1)`);
+  light.setAttribute('opacity', String(open * 0.25));
+
+  // 男朋友：沙发上看手机 → 扣手机 → 离场；第二周从门口走进来；第三周不在
+  if (t < 7.6) {
+    const p = poseAt(t, [[0, 'sit'], [1.5, { from: 'sitPhone', look: 1 }, .5], [4.0, { from: 'sitFlip', look: 1 }, .35]]);
+    p.body += breathe(t, 1, 1);
+    bf.set(p, { x: 860, y: FLOOR, facing: 1, s: S, blink: blinkAt(t, 3.1, .4) });
+    bf.root.style.opacity = '1';
+    const flip = easeInOut(prog(t, 4.05, .35));
+    phone.setAttribute('transform', `rotate(${flip * 180} 0 16)`);
+    const on = t > 1.0 ? (t < 4.1 ? 1 : 1 - flip) : 0;
+    screen.setAttribute('opacity', String(on)); glow.setAttribute('opacity', String(on * (0.7 + 0.3 * Math.sin(t * 9))));
+    phone.style.display = ''; bub.setAttribute('opacity', '0');
+  } else if (t < 12.4) {
+    const w = walk(t, 10.3, 11.7, DX + 100, 1560, POSES.stand, .45);
+    const p = w.walking ? w.pose : poseAt(t, [[0, 'stand'], [11.7, { from: 'stand', head: 8, look: -1 }, .4]]);
+    bf.set(p, { x: w.x, y: FLOOR, facing: -1, s: S, blink: blinkAt(t, 3.1) });
+    bf.root.style.opacity = String(clamp((t - 10.0) / 0.3));
+    phone.style.display = 'none'; screen.setAttribute('opacity', '0'); glow.setAttribute('opacity', '0');
+    const b = clamp((t - 11.0) / 0.25) * (1 - clamp((t - 12.2) / 0.2));
+    bub.setAttribute('opacity', String(b));
+    bub.setAttribute('transform', `translate(${w.x - 30} ${FLOOR - 470 * S - 40 + (1 - easeOut(clamp((t - 11.0) / .3))) * 20})`);
+  } else { bf.root.style.opacity = '0'; bub.setAttribute('opacity', '0'); }
+
+  // 小林：沙发上 → 扭头看他 → 摊手“巧合”；第二周坐在沙发上等（镜头外）；第三周走到衣架掏口袋
+  if (t < 12.6) {
+    const p = poseAt(t, [[0, { from: 'sit', look: 0 }], [4.2, { from: 'sit', head: -4, look: 1, brow: -0.7 }, .4],
+      [5.8, { from: 'sit', uaL: 6, faL: 96, uaR: 10, faR: 100, head: -8, brow: 0.6, look: 0 }, .45], [7.4, { from: 'sit', brow: -0.4 }, .5]]);
+    p.body += breathe(t, 1.1);
+    xl.set(p, { x: 600, y: FLOOR, facing: 1, s: S, blink: blinkAt(t, 2.9, 1.3) });
+  } else {
+    const w = walk(t, 13.0, 15.0, 1500, RX - 230, POSES.stand, .45);
+    const p = w.walking ? w.pose : poseAt(t, [[0, 'stand'], [15.0, { from: 'reach', brow: 0 }, .45], [16.2, { from: 'hold', brow: -0.3, look: 1 }, .4],
+      [18.0, { from: 'hold', brow: -1, head: 4 }, .3], [19.2, { from: 'think', brow: -1, look: 1 }, .5]]);
+    p.body += breathe(t, 1.1);
+    xl.set(p, { x: w.x, y: FLOOR, facing: 1, s: S, blink: blinkAt(t, 2.9, 1.3) });
+  }
+  receipt.setAttribute('opacity', String(t > 16.2 ? 1 - clamp((t - 16.9) / 0.3) * (t < 19.2 ? 1 : 0) : 0));
+  // 收据飞成大卡片：16.9 出现，19.0 收走
+  const rIn = easeOut(prog(t, 16.9, .45)), rOut = easeInOut(prog(t, 19.0, .4));
+  rc.style.opacity = String(rIn * (1 - rOut));
+  rc.style.scale = String(lerp(0.2, 1, rIn) * lerp(1, 0.6, rOut));
+  rc.style.translate = `${lerp(260, 0, rIn)}px ${lerp(260, 0, rIn) + rOut * -60}px`;
+  // 嫌疑值：每条线索挪一格
+  hud.style.setProperty('--x', String(valAt(t, [[0, 0], [4.2, 0.2, .6], [9.8, 0.4, .6], [18.0, 0.62, .6]])));
+  const hb = easeInOut(prog(t, 19.3, .8));   // 第 04 片：嫌疑值移到画面中间、放大
+  hud.style.left = `${lerp(1060, 260, hb)}px`; hud.style.top = `${lerp(110, 120, hb)}px`; hud.style.scale = String(lerp(.5, 1, hb));
+});
+</script>
+</body></html>

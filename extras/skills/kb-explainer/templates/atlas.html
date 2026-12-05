@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+/* 系列地图：10 个大类、33 个行业。做过的行业亮白字，这一集的行业用重点色加圆点，没做的压暗。
+   片头交代“这是第几站”，片尾预告下一站；也是频道的主视觉。 */
+.grid { position: absolute; left: var(--grid-x); top: 230px; width: 1600px; display: grid; grid-template-columns: repeat(5, 1fr); column-gap: var(--gutter); row-gap: 70px; }
+.cat .kb-label { display: block; padding-bottom: 14px; border-bottom: 1px solid var(--c-faint); }
+.cat ul { list-style: none; margin: 16px 0 0; padding: 0; }
+.cat li { font: 500 28px/48px var(--f-body); color: var(--c-dim); opacity: .55; white-space: nowrap; }
+.cat li.done, .cat li.now { opacity: 1; }
+.cat li.done { color: var(--c-text); }
+.cat li.now { color: var(--c-accent); }
+.cat li.now::before { content: ""; display: inline-block; width: 10px; height: 10px; margin: 0 12px 3px -22px; border-radius: 50%; background: var(--c-accent); }
+.count { position: absolute; right: var(--grid-x); top: 150px; font: 500 var(--t-label) var(--f-label); color: var(--c-dim); letter-spacing: .12em; }
+</style></head>
+<body data-duration="5">
+<!-- 系列地图：每集只改两处：做完的行业加 class="done"，这一集加 class="now"（一集只有一个），右上角计数跟着改。
+     大类和行业名来自 Notion「行业分类」，新增行业时在对应大类里加一行（每类最多 6 行）。 -->
+<div class="kb-head left" data-in="0"><b>AI 行业落地 · 33 站</b></div>
+<div class="count" data-in="0.2">第 01 站</div>
+<div class="grid" data-stagger="0.3" data-step="0.12" data-fx="fade">
+  <div class="cat"><span class="kb-label">教育与知识</span><ul><li>教育</li><li>出版与知识付费</li><li>学术科研</li></ul></div>
+  <div class="cat"><span class="kb-label">专业服务</span><ul><li class="now">法律</li><li>人力资源与招聘</li><li>会计审计与税务</li><li>管理咨询</li></ul></div>
+  <div class="cat"><span class="kb-label">金融</span><ul><li>银行</li><li>证券与资管</li><li>保险</li></ul></div>
+  <div class="cat"><span class="kb-label">医疗健康</span><ul><li>医院与临床</li><li>医药研发</li><li>医保与支付</li></ul></div>
+  <div class="cat"><span class="kb-label">内容与创意</span><ul><li>新闻媒体</li><li>游戏</li><li>短剧与影视</li><li>设计</li><li>广告与营销</li><li>网文</li></ul></div>
+  <div class="cat"><span class="kb-label">商业与消费</span><ul><li>客户服务</li><li>电商</li><li>零售与餐饮</li></ul></div>
+  <div class="cat"><span class="kb-label">工业与实体</span><ul><li>建筑与工程</li><li>物流与供应链</li><li>制造</li><li>农业</li><li>能源与电力</li></ul></div>
+  <div class="cat"><span class="kb-label">科技与软件</span><ul><li>软件开发</li><li>IT 运维与安全</li></ul></div>
+  <div class="cat"><span class="kb-label">公共部门</span><ul><li>政务服务</li><li>司法</li></ul></div>
+  <div class="cat"><span class="kb-label">生活服务</span><ul><li>房地产</li><li>旅游与酒店</li></ul></div>
+</div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
+</body></html>

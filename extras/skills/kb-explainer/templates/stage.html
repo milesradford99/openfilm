@@ -1,0 +1,30 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+/* 落地进度：AI 在一个行业走到哪一步，固定四段。每集同一个画面，指针落在不同位置，形成系列记忆点。
+   指针位置 --x 从 0（第一段起点）到 3（第四段），可以停在两段之间；用 data-keys 写。 */
+.track { position: absolute; left: 260px; width: 1400px; top: 560px; height: var(--line); background: var(--c-faint); --x: 0; }
+.track .fill { position: absolute; left: 0; top: -1px; height: var(--line-bold); width: calc(var(--x) / 3 * 1400px); background: var(--c-accent); }
+.track .ptr { position: absolute; top: -70px; left: calc(var(--x) / 3 * 1400px); width: 400px; margin-left: -200px; display: flex; flex-direction: column; align-items: center; }
+.track .ptr b { font: 600 var(--t-small) var(--f-body); color: var(--c-accent); white-space: nowrap; }
+.track .ptr i { margin-top: 10px; width: var(--line-bold); height: 50px; background: var(--c-accent); }
+.stop { position: absolute; top: 560px; width: 300px; margin-left: -150px; text-align: center; }
+.stop::before { content: ""; position: absolute; left: 143px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: rgb(var(--ink-rgb)); border: var(--line) solid var(--c-dim); }
+.stop .kb-index { display: block; margin-top: 40px; }
+.stop span { display: block; margin-top: 10px; font: 500 var(--t-body) var(--f-body); color: var(--c-dim); }
+.stop.past span { color: var(--c-text); }
+.stop.past::before { border-color: var(--c-text); background: var(--c-text); }
+</style></head>
+<body data-duration="5.5">
+<!-- 落地进度：改左上标签、指针文字（行业名 + 数据截至）、指针终点 x、已经走过的站加 class="past"。
+     四站固定：个人在用 / 机构试点 / 嵌进流程 / 改变结构（报告第 1 节的口径），不要改名，全系列一致。 -->
+<div class="kb-head left" data-in="0"><b>AI 在这一行走到哪了</b></div>
+<div class="track" data-keys="0: x=0; 1.4: x=1.6" data-dur="1.6">
+  <div class="fill"></div>
+  <div class="ptr" data-in="1.2" data-fx="fade"><b>法律 · 2026-12</b><i></i></div>
+</div>
+<div class="stop past" style="left:260px" data-in="0.3"><span class="kb-index">01</span><span>个人在用</span></div>
+<div class="stop past" style="left:727px" data-in="0.45"><span class="kb-index">02</span><span>机构试点</span></div>
+<div class="stop" style="left:1193px" data-in="0.6"><span class="kb-index">03</span><span>嵌进流程</span></div>
+<div class="stop" style="left:1660px" data-in="0.75"><span class="kb-index">04</span><span>改变结构</span></div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
+</body></html>

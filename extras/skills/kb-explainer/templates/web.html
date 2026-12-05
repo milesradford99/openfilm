@@ -1,0 +1,36 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+/* 网页推近 + 高亮：把真实网页（新闻、产品官网、数据库、论文 PDF 页）整页截图放进一个浏览器窗口，
+   镜头在页面上平移、推近到关键句，再用一个重点色框圈出来；角上一张小卡片说出画外要记住的那个数字。
+   这是“真实素材为主体”的主力组件（见 design-system.md 视觉规则 12）：一集里网页、实拍、产品视频要占大多数镜头。
+   截图：Playwright 1440×900、deviceScaleFactor 1.5 的整页图，先用 JS 删掉 position:fixed/sticky 的 cookie 条和弹窗；
+   同时用 page.getByText(短语).boundingBox() 记下关键句的位置（页面 CSS px），存成 all.json，镜头和高亮都按它算。
+   换算：k = 1600 / 页面 CSS 宽（默认 1440）。对准 (cx, cy) 推到 s 倍：x = cx·k − 800/s，y = cy·k − 388/s，再夹在页面范围内。 */
+.win { position: absolute; left: 160px; top: 96px; width: 1600px; height: 820px; border-radius: 14px; overflow: hidden; background: var(--c-text);
+  box-shadow: 0 30px 90px rgb(var(--ink-rgb) / .7); outline: 1px solid rgb(255 255 255 / .08); }
+.win .bar { height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 18px; background: rgb(var(--ink-rgb) / .92); }
+.win .bar i { width: 12px; height: 12px; border-radius: 50%; background: rgb(255 255 255 / .18); }
+.win .bar span { margin-left: 18px; padding: 4px 18px; border-radius: 8px; background: rgb(255 255 255 / .08); font: 400 20px var(--f-label); color: var(--c-dim); letter-spacing: .02em; }
+.win .vp { position: absolute; left: 0; top: 44px; right: 0; bottom: 0; overflow: hidden; }
+.win .pg { position: absolute; left: 0; top: 0; width: 1600px; transform-origin: 0 0; transform: scale(var(--s, 1)) translate(calc(var(--x, 0) * -1px), calc(var(--y, 0) * -1px)); }
+.win .pg img { display: block; width: 1600px; }
+.win .hl { position: absolute; border: 4px solid var(--c-accent); border-radius: 6px; background: rgb(var(--accent-rgb) / .14); }
+.chip { position: absolute; right: 110px; bottom: 150px; width: 660px; padding: 26px 36px 28px; border-radius: 12px; background: rgb(var(--ink-rgb) / .9); box-shadow: 0 20px 60px rgb(var(--ink-rgb) / .6); }
+.chip .k { font: 500 var(--t-label) var(--f-label); letter-spacing: .14em; color: var(--c-dim); }
+.chip .v { margin-top: 8px; font: 700 var(--t-h2) var(--f-display); color: var(--c-text); line-height: 1.15; }
+.chip .v b { color: var(--c-accent); font-family: var(--f-num); font-size: 1.3em; }
+.chip .kb-src { margin-top: 14px; }
+</style></head>
+<body data-duration="8">
+<!-- 改 img 的 src、地址栏域名、data-keys（时间: x= y= s=，页面坐标是 1600 宽显示 px）和 .hl 的位置。
+     镜头：先整页 s=1 停 0.3–0.6 秒交代来源，再推近到口播提到的那一句（s 1.3–1.8）；data-dur 是每段移动的时长。
+     高亮在口播念到那句话时出现；角卡在口播说出数字前 0.3 秒出现，一张卡最多两行。 -->
+<div class="win" data-in="0" data-fx="up"><div class="bar"><i></i><i></i><i></i><span>example.com · 来源</span></div>
+  <div class="vp"><div class="pg" data-keys="0: x=0 y=0 s=1; 0.6: x=300 y=520 s=1.6" data-dur="1.4">
+    <img src="../assets/web/sample.png" alt="">
+    <div class="hl" style="left:400px;top:690px;width:620px;height:70px" data-in="2" data-fx="fade"></div>
+  </div></div></div>
+<div class="chip" data-in="3" data-fx="up"><div class="k">谁 · 在哪</div><div class="v">一句话里的 <b>数字</b></div>
+  <div class="kb-src">出处<b>B</b></div></div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
+</body></html>

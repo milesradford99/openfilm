@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+/* 玩家格局：几类卖家一行一类，右边一个判断：在获利 / 被挤压 / 看不清。只用文字名，不放 logo。
+   重点那一行加 class="on"，判断变重点色。 */
+.p { position: absolute; left: var(--grid-x); top: 250px; width: 1600px; }
+.r { display: grid; grid-template-columns: 340px 980px 280px; align-items: baseline; padding: 24px 0; border-bottom: 1px solid var(--c-faint); }
+.r .k { font: 500 var(--t-small) var(--f-body); color: var(--c-dim); }
+.r .who { font: 700 var(--t-body) var(--f-display); color: var(--c-text); white-space: nowrap; }
+.r .say { font: 600 var(--t-small) var(--f-body); color: var(--c-dim); text-align: right; white-space: nowrap; }
+.r.on .say { color: var(--c-accent); }
+</style></head>
+<body data-duration="6">
+<!-- 玩家格局：3 到 5 行，每行改类型、代表玩家（3 个以内，用“ · ”隔开）和判断。 -->
+<div class="kb-head left" data-in="0"><b>钱去了哪</b></div>
+<div class="p" data-stagger="0.3" data-step="0.5">
+  <div class="r"><span class="k">模型厂</span><span class="who">Anthropic · OpenAI · Google</span><span class="say">通用能力打包送</span></div>
+  <div class="r on"><span class="k">法律 AI 平台</span><span class="who">Harvey · Legora</span><span class="say">估值还在涨</span></div>
+  <div class="r"><span class="k">数据与出版巨头</span><span class="who">汤森路透 · LexisNexis</span><span class="say">被挤压</span></div>
+  <div class="r"><span class="k">律所管理软件</span><span class="who">Clio · iManage</span><span class="say">握着工作流</span></div>
+</div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
+</body></html>

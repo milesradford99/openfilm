@@ -1,0 +1,27 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+/* 调查卡：一个数字 + 一句结论，右边是这项调查的身份：谁做的、问了多少人、什么时候、怎么抽样。
+   让观众知道这个数字从哪来、能信几分。 */
+.l { position: absolute; left: var(--grid-x); top: 300px; width: 860px; }
+.l .v { font-size: calc(var(--t-hero) * var(--display-scale)); line-height: 1; }
+.l .v small { margin-left: 8px; font: 500 var(--t-h2) var(--f-body); color: var(--c-dim); }
+.l p { margin: 30px 0 0; font: 500 var(--t-h2) var(--f-body); line-height: 1.4; color: var(--c-text); }
+.meta { position: absolute; left: 1140px; top: 300px; width: 620px; padding-left: 48px; border-left: 1px solid var(--c-faint); }
+.meta div { padding: 14px 0; }
+.meta .kb-label { display: block; }
+.meta span:last-child { display: block; margin-top: 6px; font: 500 var(--t-body) var(--f-body); color: var(--c-text); }
+</style></head>
+<body data-duration="6">
+<!-- 调查卡：改数字、结论（两行以内）和右边四项。四项固定：谁做的 / 样本 / 时间 / 等级。 -->
+<div class="l">
+  <div class="v kb-big kb-num" data-in="0.2"><span data-count="0.2" data-to="99">0</span><small>%</small></div>
+  <p data-in="0.8">中国受访法律人<br>在用通用或专业法律 AI</p>
+</div>
+<div class="meta" data-stagger="1.4" data-step="0.25" data-fx="fade">
+  <div><span class="kb-label">谁做的</span><span>LexisNexis</span></div>
+  <div><span class="kb-label">样本</span><span>411 人</span></div>
+  <div><span class="kb-label">时间</span><span>2026-09</span></div>
+  <div><span class="kb-label">等级</span><span class="kb-src"><b>B</b></span></div>
+</div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
+</body></html>

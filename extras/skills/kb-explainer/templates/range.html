@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+/* 价格区间：几样东西的价格范围放在同一根刻度上，一眼看出差几个数量级。区间画成横条，单一价格画成一个点。
+   刻度是线性的：x = 560 + 值 / 最大刻度 × 940。重点那一行（.on）用重点色。 */
+.ax { position: absolute; left: 560px; width: 940px; top: 300px; height: 520px; }
+.tk { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--c-faint); }
+.tk span { position: absolute; top: -44px; left: 0; translate: -50% 0; font: 500 var(--t-label) var(--f-label); color: var(--c-dim); white-space: nowrap; }
+.row { position: absolute; left: var(--grid-x); width: 1600px; height: 60px; }
+.row .k { position: absolute; left: 0; top: 10px; font: 700 var(--t-body) var(--f-display); color: var(--c-text); white-space: nowrap; }
+.row .bar { position: absolute; top: 18px; height: 24px; left: calc(400px + var(--a) / 1500 * 940px); width: calc((var(--b) - var(--a)) / 1500 * 940px); min-width: 24px; border-radius: 12px; background: var(--c-dim); transform-origin: left; scale: var(--grow, 0) 1; }
+.row.on .bar { background: var(--c-accent); }
+.row .v { position: absolute; top: 10px; left: calc(400px + var(--b) / 1500 * 940px + 36px); font: 600 var(--t-body) var(--f-num); color: var(--c-dim); white-space: nowrap; }
+.row.on .v { color: var(--c-accent); }
+.unit { position: absolute; left: var(--grid-x); top: 256px; font: 500 var(--t-label) var(--f-label); letter-spacing: .12em; color: var(--c-dim); }
+</style></head>
+<body data-duration="6">
+<!-- 价格区间：每行改名字、--a（下限）、--b（上限；单一价格时 a = b）、右边的数字。最大刻度 1500 写在 calc 里，换量级就一起改。
+     最多 5 行，行距 110px（top 从 340 起）。 -->
+<div class="kb-head left" data-in="0"><b>每人每月，美元</b></div>
+<div class="ax">
+  <div class="tk" style="left:0" data-in="0.2" data-fx="fade"><span>0</span></div>
+  <div class="tk" style="left:313.3px" data-in="0.2" data-fx="fade"><span>500</span></div>
+  <div class="tk" style="left:626.7px" data-in="0.2" data-fx="fade"><span>1,000</span></div>
+  <div class="tk" style="left:940px" data-in="0.2" data-fx="fade"><span>1,500</span></div>
+</div>
+<div class="row" style="top:340px;--a:500;--b:1500"><span class="k" data-in="0.4">Harvey</span><i class="bar" data-grow="0.5"></i><span class="v" data-in="0.9">500–1,500</span></div>
+<div class="row" style="top:450px;--a:900;--b:900"><span class="k" data-in="0.7">CoCounsel</span><i class="bar" data-grow="0.8"></i><span class="v" data-in="1.1">900</span></div>
+<div class="row" style="top:560px;--a:300;--b:800"><span class="k" data-in="1.0">Legora</span><i class="bar" data-grow="1.1"></i><span class="v" data-in="1.5">300–800</span></div>
+<div class="row on" style="top:670px;--a:20;--b:200"><span class="k" data-in="1.8">Claude Code</span><i class="bar" data-grow="1.9"></i><span class="v" data-in="2.3">20–200</span></div>
+<div class="kb-src foot" data-in="2.6">报告第 6 节汇总<i></i>X @helloparalegal 等<i></i>2026</div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
+</body></html>

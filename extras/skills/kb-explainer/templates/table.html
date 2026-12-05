@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+/* 案例表：谁 / 做了什么 / 规模或效果 / 证据，逐行升起。最多 4 行，每格一句锚点。不画竖线，行与行之间一条细线。 */
+.t { position: absolute; left: var(--grid-x); top: 250px; width: 1600px; }
+.r { display: grid; grid-template-columns: 300px 640px 480px 180px; align-items: baseline; padding: 26px 0; border-bottom: 1px solid var(--c-faint); }
+.r > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 24px; }
+.r.hd { padding: 0 0 16px; }
+.r.hd > * { font: 500 var(--t-label) var(--f-label); letter-spacing: .14em; color: var(--c-dim); }
+.r .who { font: 700 var(--t-body) var(--f-display); color: var(--c-text); }
+.r .what { font: 500 var(--t-body) var(--f-body); color: var(--c-text); }
+.r .res { font: 500 var(--t-body) var(--f-body); color: var(--c-dim); }
+.r.on .res { color: var(--c-accent); }
+.r .kb-src b { margin-left: 0; }
+</style></head>
+<body data-duration="6.5">
+<!-- 案例表：改表头和每行四格。最想让人看的那一行加 class="on"（只有“效果”那格变重点色）。
+     证据列：A–D 实线框；厂商自述写 <b class="claim">宣称</b>。没有数据的效果格写“无使用数据”，这本身就是信息。 -->
+<div class="kb-head left" data-in="0"><b>台上：律所和厂商怎么说</b></div>
+<div class="t">
+  <div class="r hd" data-in="0.2" data-fx="fade"><span>谁</span><span>做了什么</span><span>效果</span><span>证据</span></div>
+  <div data-stagger="0.5" data-step="0.6">
+    <div class="r"><span class="who">A&amp;O Shearman</span><span class="what">5 年 11 亿美元投 AI</span><span class="res">93% 律师用过</span><span class="kb-src"><b class="claim">宣称</b></span></div>
+    <div class="r"><span class="who">Addleshaw</span><span class="what">3,400 人全员上 Harvey</span><span class="res">无效果数据</span><span class="kb-src"><b>C</b></span></div>
+    <div class="r"><span class="who">OpenAI</span><span class="what">推出法律版 Astra</span><span class="res">检索正确率 54%</span><span class="kb-src"><b class="claim">宣称</b></span></div>
+    <div class="r on"><span class="who">汤森路透</span><span class="what">自建基准测 CoCounsel</span><span class="res">6 小时的活 8 分钟</span><span class="kb-src"><b class="claim">宣称</b></span></div>
+  </div>
+</div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
+</body></html>
