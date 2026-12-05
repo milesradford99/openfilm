@@ -90,6 +90,7 @@
 | 频道声明 | `channel.html` | 频道名加一句定位（占位） |
 | 结尾 CTA | `cta.html` | 只留 1 个动作，默认关注 |
 | 遮罩 | `mask.html` | 全片铺一条，压在背景视频上 |
+| 表情包 | `meme.html` | 盖在画面上的一条短轨。贴纸（默认）：右下角弹出 1.5–2.5 秒，对准口播的包袱字，不跨镜头；全屏插播（`body class="cut"`）：压暗整屏 0.8–1.5 秒，每集最多 3 次。素材放 `assets/memes/`，出处记在 `sources.md`；开源库 ChineseBQB（`zhaoolee.com/ChineseBQB/catalog/search.json`，带文字标签，云端能下）。克制用法：只放在口播本身在吐槽、自嘲或反转的地方，大约一分钟一张，数据页第一拍不放 |
 
 ## 以后再做
 
