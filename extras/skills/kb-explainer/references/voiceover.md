@@ -55,6 +55,8 @@
 
 - 默认用豆包 TTS 2.0（`DOUBAO_SPEECH_API_KEY`），它给逐词时间戳。一片调用一次 `openfilm get tts --out <片编号>_<指纹前 8 位> --text … --voice …`，文件落在 `assets/audio/vo/<片编号>_<指纹前 8 位>.wav`，旁边的 `.vtt` 是这一片的字幕。
 - 调用前先查 `assets/audio/vo/manifest.json`：指纹相同的片直接沿用，不再调用。
+- 云端会话里 `openfilm get tts` 可能显示“Not connected here”（环境变量里有 key 也一样）。这时用 `node scripts/tts2.mjs <segs.json> <项目文件夹> [--voice …]`：调的是 OpenFilm 同一个 `doubaoTts`，写 `.wav`、按句切好的 `.vtt`、`manifest.json`（含逐字时间）和 `ledger.json`。2026-12-05 法律集 32 段、3,203 字就是这样配的。
+- 快乐小东有两个版本：2.0 是 `zh_male_kuailexiaodong_uranus_bigtts`（不带情绪标签），3.0 是 `multi_male_kuailexiaodong_v3_uranus_bigtts`（见第 7 节）。
 - 不确定某个参数会不会改变音色时，先问用户，不要自己试。
 
 ## 7. 豆包 TTS 3.0（行内情绪标签）
