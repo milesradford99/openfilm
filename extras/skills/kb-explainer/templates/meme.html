@@ -1,9 +1,9 @@
 <!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
 <style>
-/* 表情包：盖在画面页上面的一条短轨（film.html 里放在画面轨之前的 section），只活 1.5–2.5 秒。
+/* 表情包：盖在画面页上面的一条短轨（film.html 里放在画面轨之前的 section），贴纸停 3–3.5 秒（观众要看清图和字再笑），不配音效。
    两种用法：
    - 贴纸（默认）：右下象限，轻微倾斜，像贴上去的；当页的数字和证据先站稳，再在口播的包袱字上弹出来。
-   - 全屏插播（body 加 class="cut"）：压暗整屏，表情包居中，0.8–1.5 秒，每集最多 3 次，留给最大的笑点。
+   - 全屏插播（body 加 class="cut"）：压暗整屏，表情包居中，1.5 秒左右，每集最多 3 次，留给最大的笑点。
    图片本身是这一镜唯一的颜色，不加边框色、发光、渐变；一圈 hairline 和一层很淡的投影只是让它从背景里分出来。
    左上或别的位置：在 .kb-meme 上覆盖 left/top（贴纸避开左侧信息栏和底部字幕）。 */
 .kb-meme { position: absolute; right: 220px; top: 420px; width: 440px; height: 400px; display: flex; align-items: flex-end; justify-content: center; rotate: -3deg; }
@@ -11,10 +11,10 @@
 .cut .dim { position: absolute; inset: 0; background: rgb(var(--ink-rgb) / .82); }
 .cut .kb-meme { left: 0; right: 0; top: 140px; width: auto; height: 800px; align-items: center; rotate: 0deg; }
 </style></head>
-<body data-duration="2.4">
+<body data-duration="3.4">
 <!-- 改 img 的 src（素材放在 assets/memes/，每张在 assets/memes/sources.md 记一行出处）；
      data-in 对准包袱字（用配音的字级时间戳），data-out 是淡出时间，一般 = 时长 − 0.1。
-     动图先转成静帧或 webm 再放：逐帧渲染时 GIF 不能按时间定格。音效“啵”放在 film.html 的音效轨，和 data-in 同一时刻。 -->
-<div class="kb-meme" data-in="0.05" data-fx="pop" data-out="2.3"><img src="../assets/memes/sample.png" alt=""></div>
+     动图先转成静帧或 webm 再放：逐帧渲染时 GIF 不能按时间定格。不加“啵”之类的音效：用户试看后明确不要。贴纸不跨镜头：出现和淡出都落在同一镜里。 -->
+<div class="kb-meme" data-in="0.05" data-fx="pop" data-out="3.3"><img src="../assets/memes/sample.png" alt=""></div>
 <script type="module">import { mount } from './kb.js'; mount();</script>
 </body></html>
