@@ -2,14 +2,15 @@
 
 这个文件夹放 fork 自己新增的 skill 和插件，不改上游 OpenFilm 的文件，所以合并上游时不会冲突。版本和每版改了什么见 [CHANGELOG.md](CHANGELOG.md)。
 
-| skill | 做什么 | 状态 |
+| 名称 | 做什么 | 状态 |
 |---|---|---|
-| `kb-explainer` | 横屏口播知识视频 | v0.2：设计系统、三套主题、34 个组件；流程、配音规范、去 AI 味沿用 v0.1 |
-| `asset-collect` | 用 catbus 从视频平台收集素材进素材库 | v0.1：搜索、下载入库、来源记录 |
+| `skills/kb-explainer` | 横屏口播知识视频 | v0.2：设计系统、三套主题、34 个组件；本地 MLX Qwen3-TTS 配音 |
+| `skills/asset-collect` | 用 catbus 从视频平台收集素材进素材库 | v0.1：搜索、下载入库、来源记录 |
+| `providers/qwen-mlx` | 本地 MLX Qwen3-TTS 配音 provider（女声/男声） | v0.1：不走云端 API，Apple Silicon 本地合成 + 声纹防变声 |
 
 ## skills/kb-explainer：口播知识视频
 
-教 agent 做横屏口播知识视频：选题 → 研究 → 口播稿 → 画面表 → 20 秒样片 → 付费配音（先确认、按片生成）→ 全片。
+教 agent 做横屏口播知识视频：选题 → 研究 → 口播稿 → 画面表 → 20 秒样片 → 本地 MLX Qwen3-TTS 配音（按片生成）→ 全片。
 
 ### 设计系统
 
@@ -33,9 +34,20 @@ ln -s "$(pwd)/extras/skills/kb-explainer" ~/Movies/OpenFilm/Skills/kb-explainer
 
 装好后在 Studio 的 Community 窗口里能看到“口播知识视频”，打开开关即可。对 agent 说“用口播知识视频的流程做一期关于……的视频”。
 
-### 配音 Key
+### 本地配音（providers/qwen-mlx）
 
-默认用豆包 TTS 2.0。在 Studio 的设置 › Services 里连接豆包（火山引擎语音 API Key），或设环境变量 `DOUBAO_SPEECH_API_KEY`。配音按字数付费，skill 规定每次配音前都要你确认。
+配音不走云端 API，使用本机 Apple Silicon 的 MLX Qwen3-TTS（`mlx-community/Qwen3-TTS-12Hz-1.7B-Base-8bit`），内置两个克隆音色：
+- `female`（播客女声，`voices/B-host-female.wav`）
+- `male`（播客男声，`voices/A-host-male.wav`）
+
+安装 provider（无需 API Key）：
+
+```bash
+mkdir -p ~/.openfilm/providers/qwen-mlx
+ln -sf "$(pwd)/extras/providers/qwen-mlx/provider.mjs" ~/.openfilm/providers/qwen-mlx/provider.mjs
+```
+
+默认优先使用 `OPENFILM_QWEN_MLX_PYTHON`、`extras/providers/qwen-mlx/.venv/bin/python` 或 `~/projects/personal-podcast/.venv/bin/python`（需安装 `mlx-audio`、`numpy`、`soundfile`、`sherpa-onnx` 及系统 `ffmpeg`）。安装后在 Studio 设置 › Services 里把 Voice-over（TTS）选为 **Qwen3-TTS (MLX Local)** 即可，命令行也支持 `openfilm get tts --via qwen-mlx --voice female|male`。
 
 ## skills/asset-collect：网络素材收集（catbus）
 

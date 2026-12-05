@@ -1,0 +1,32 @@
+{
+  "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-8bit",
+  "sampling": {
+    "temperature": 0.7
+  },
+  "voice_check": {
+    "enabled": true,
+    "retries": 3
+  },
+  "voices": [
+    {
+      "id": "female",
+      "aliases": ["B", "b", "host-female", "B-host-female", "播客女声", "女声", "女"],
+      "name": "播客女声",
+      "language": "zh-CN",
+      "gender": "f",
+      "description": "本地 MLX Qwen3-TTS 克隆播客口语女声（自然知性，适合知识口播主讲）",
+      "ref_audio": "voices/B-host-female.wav",
+      "ref_text": "因为界面要边生成边显示参数，如果 loop 不专门处理，就是这样。agent loop.ts 里有一段就是为它写的。这两期我们把这个文件从头读一遍，九百五十二行，是这一章最重要的一个文件。"
+    },
+    {
+      "id": "male",
+      "aliases": ["A", "a", "host-male", "A-host-male", "播客男声", "男声", "男"],
+      "name": "播客男声",
+      "language": "zh-CN",
+      "gender": "m",
+      "description": "本地 MLX Qwen3-TTS 克隆播客口语男声（沉稳清晰，适合知识口播与搭档对话）",
+      "ref_audio": "voices/A-host-male.wav",
+      "ref_text": "因为界面要边生成边显示参数，如果 loop 不专门处理，就是这样。agent loop.ts 里有一段就是为它写的。这两期我们把这个文件从头读一遍，九百五十二行，是这一章最重要的一个文件。"
+    }
+  ]
+}
