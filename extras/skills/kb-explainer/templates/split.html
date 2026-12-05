@@ -1,0 +1,27 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+/* 态度分布：一根横条按比例分段长出来（正面 / 复杂 / 负面……），然后在其中一段下面挂一条注释。
+   用来交代“一线声音”的样本：谁在说好话、谁在抱怨。 */
+.bar { position: absolute; left: var(--grid-x); top: 430px; width: 1600px; height: 64px; display: flex; gap: 6px; }
+.seg { position: relative; flex: var(--n) 0 0; }
+.seg i { position: absolute; inset: 0; background: var(--c-faint); transform-origin: left; scale: var(--grow, 0) 1; }
+.seg.on i { background: var(--c-accent); }
+.seg b { position: absolute; left: 0; top: -64px; font: 500 var(--t-small) var(--f-body); color: var(--c-dim); white-space: nowrap; }
+.seg b em { font: 700 var(--t-body) var(--f-num); font-style: normal; color: var(--c-text); margin-left: 10px; }
+.note { position: absolute; left: var(--grid-x); top: 540px; }
+.note::before { content: ""; display: block; width: var(--w, 520px); height: 18px; border: var(--line) solid var(--c-dim); border-top: 0; }
+.note p { margin: 22px 0 0; font: 500 var(--t-h2) var(--f-body); color: var(--c-text); }
+</style></head>
+<body data-duration="6">
+<!-- 态度分布：每段改 --n（条数）、名字和数字；要注释的那段加 class="on"，并把它放在最左边，
+     .note 的 --w 写成那段的宽度（1600 × 该段占比，减去间隔）。 -->
+<div class="kb-head left" data-in="0"><b>28 条一线声音</b></div>
+<div class="bar">
+  <div class="seg on" style="--n:15"><b data-in="0.3">复杂<em>15</em></b><i data-grow="0.3"></i></div>
+  <div class="seg" style="--n:7"><b data-in="0.6">负面<em>7</em></b><i data-grow="0.6"></i></div>
+  <div class="seg" style="--n:6"><b data-in="0.9">正面<em>6</em></b><i data-grow="0.9"></i></div>
+</div>
+<div class="note" style="--w:851px" data-in="1.8" data-fx="fade"><p>最常见的一句：好用，但得自己核</p></div>
+<div class="kb-src foot" data-in="2.2">一线声音库<i></i>法律<i></i>2026-12</div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
+</body></html>

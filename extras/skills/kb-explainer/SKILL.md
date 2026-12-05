@@ -77,7 +77,7 @@ description: 做横屏口播知识视频（无人出镜、AI 配音、底部字�
 
 ## 组件
 
-`templates/` 里有 34 个组件，分文字、数据、关系与结构、实拍图文、证据与收尾五类，每个都可以直接复制改字。元素用 `data-in`、`data-draw`、`data-count` 这些属性标时间，不用写脚本。完整清单在 `references/components.md`。清单里没有合适的，就从 `_blank.html` 做新组件，规则见 `references/design-system.md` 的“加一个组件”，做完跑 `node scripts/check-design.mjs`。
+`templates/` 里有 49 个组件，分文字、数据、关系与结构、系列与推理、行业与证据、实拍图文、证据与收尾七类，每个都可以直接复制改字。元素用 `data-in`、`data-draw`、`data-count` 这些属性标时间，不用写脚本。完整清单在 `references/components.md`。清单里没有合适的，就从 `_blank.html` 做新组件，规则见 `references/design-system.md` 的“加一个组件”，做完跑 `node scripts/check-design.mjs`。
 
 讲具体的实验、现象、文物、现场时，不要只放字：用 `photo-points.html`（左实拍画框、右要点）或 `photo-mechanism.html`（左实拍画框、右会动的机制图）。底层视频重虚化后只剩质感，具象内容放进清晰的画框里。
 

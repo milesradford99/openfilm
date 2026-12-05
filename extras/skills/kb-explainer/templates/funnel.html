@@ -1,0 +1,21 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+/* 漏斗：从“买了”到“真在用”一层层缩小。横条按比例长出来；比例太小看不见时设最小宽度，靠右边的数字说话。 */
+.f { position: absolute; left: var(--grid-x); top: 300px; width: 1600px; }
+.row { position: relative; height: 150px; }
+.row .lb { font: 500 var(--t-small) var(--f-body); color: var(--c-dim); }
+.row .bar { position: absolute; left: 0; top: 52px; height: 44px; width: calc(var(--w) * 1180px); min-width: 8px; background: var(--c-faint); transform-origin: left; scale: var(--grow, 0) 1; }
+.row.on .bar { background: var(--c-accent); }
+.row .v { position: absolute; left: 1220px; top: 40px; font-size: var(--t-h1); line-height: 1; }
+.row .v small { margin-left: 8px; font: 500 var(--t-small) var(--f-body); color: var(--c-dim); }
+</style></head>
+<body data-duration="6">
+<!-- 漏斗：2 到 4 层。每层改说明、--w（占第一层的比例，0 到 1）、数字；最后一层加 class="on"。底部出处。 -->
+<div class="kb-head left" data-in="0"><b>说了，不等于听到了</b></div>
+<div class="f">
+  <div class="row" style="--w:.81"><div class="lb" data-in="0.2">律所说会告诉客户用了 AI</div><div class="bar" data-grow="0.4"></div><div class="v kb-white kb-num" data-in="0.5"><span data-count="0.5" data-to="81">0</span><small>%</small></div></div>
+  <div class="row on" style="--w:.07"><div class="lb" data-in="1.6">客户记得律师告诉过自己</div><div class="bar" data-grow="1.8"></div><div class="v kb-big kb-num" data-in="1.9"><span data-count="1.9" data-to="7">0</span><small>%</small></div></div>
+</div>
+<div class="kb-src foot" data-in="2.6">Clio 英国和爱尔兰报告<i></i>500 多名从业者 + 500 名公众<b>B</b></div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
+</body></html>

@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+/* 一线声音：一句原话 + 说话的人。和金句 quote.html 区分：金句是我们的结论，这里是别人的原话，必须有身份和日期。 */
+.v { position: absolute; left: var(--grid-x); top: 290px; width: 1400px; padding-left: 56px; }
+.v::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: var(--line-bold); background: var(--c-accent); transform-origin: top; scale: 1 var(--draw, 0); }
+.v .say { font-family: var(--f-display); font-weight: 700; font-size: var(--t-h1); line-height: 1.35; letter-spacing: -.01em; color: var(--c-text); }
+.who { position: absolute; left: calc(var(--grid-x) + 56px); top: 640px; }
+.who .n { font: 500 var(--t-body) var(--f-body); color: var(--c-text); }
+.who .kb-src { margin-top: var(--s-2); }
+</style></head>
+<body data-duration="6">
+<!-- 一线声音卡：改原话（建议 30 字以内，最多两行）、身份、出处。
+     英文原话只放中文意译；化名照写“化名”。原话里最扎的那几个字可以包一层 <span class="kb-accent">，一页只包一处。 -->
+<div class="v" data-draw="0" data-dur="0.5">
+  <div class="say" data-in="0.3">“现在第一句话常常是：<br><span class="kb-accent">AI 说的和你不一样</span>。”</div>
+</div>
+<div class="who">
+  <div class="n" data-in="1.2">上海律师 付国峰</div>
+  <div class="kb-src" data-in="1.4">记者采访<i></i>界面新闻<i></i>2026-11</div>
+</div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
+</body></html>

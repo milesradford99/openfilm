@@ -1,0 +1,26 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+/* 三方关系：谁付钱、谁使用、谁决策。三个角，三条边，最后把“错位”的那条边点成重点色。
+   行业系列每集讲“这一行怎么运转”时用；三者常常不是同一个人，这就是 AI 落地慢的原因之一。 */
+svg.g { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+.node { position: absolute; width: 420px; margin-left: -210px; text-align: center; }
+.node .kb-label { display: block; }
+.node .n { margin-top: 12px; font: 700 var(--t-h2) var(--f-display); color: var(--c-text); white-space: nowrap; }
+.node .s { margin-top: 8px; font: 400 var(--t-small) var(--f-body); color: var(--c-dim); white-space: nowrap; }
+.top { left: 960px; top: 190px; } .bl { left: 470px; top: 640px; } .br { left: 1450px; top: 640px; }
+.gap { position: absolute; right: 1260px; top: 420px; text-align: right; font: 600 var(--t-body) var(--f-body); color: var(--c-accent); white-space: nowrap; }
+</style></head>
+<body data-duration="6.5">
+<!-- 三方关系：改三个角的角色名（谁付钱 / 谁使用 / 谁决策）和具体是谁；想点出的错位放在 .gap，
+     对应的那条边用 class="kb-stroke bold"（重点色），其余两条是 faint。边的端点写在 path 里，挪角就跟着改。 -->
+<div class="node top" data-in="0.2"><span class="kb-label">谁决策</span><div class="n">管理合伙人</div><div class="s">买什么工具、怎么收费</div></div>
+<div class="node bl" data-in="0.6"><span class="kb-label">谁付钱</span><div class="n">企业客户</div><div class="s">按小时付律师费</div></div>
+<div class="node br" data-in="1.0"><span class="kb-label">谁使用</span><div class="n">初级律师 · 助理</div><div class="s">检索、审阅、初稿</div></div>
+<svg class="g" viewBox="0 0 1920 1080">
+  <path class="kb-stroke bold" pathLength="1" d="M860 380 L560 610" data-draw="2.6" data-dur="0.7"/>
+  <path class="kb-stroke faint" pathLength="1" d="M680 700 L1240 700" data-draw="1.7" data-dur="0.6"/>
+  <path class="kb-stroke faint" pathLength="1" d="M1060 380 L1360 610" data-draw="1.4" data-dur="0.6"/>
+</svg>
+<div class="gap" data-in="3.0">按小时收费<br>省下的时间，客户看不到</div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
+</body></html>

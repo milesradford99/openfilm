@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+/* 剪刀差：同一个起点，两条线往相反方向走。行业系列的招牌画面：台上的数字和台下的数字放在一起。
+   上面那条是“看起来变好的”（白），下面那条是“真实发生的”（重点色）。 */
+svg.g { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+.dot { position: absolute; left: 252px; top: 552px; width: 16px; height: 16px; border-radius: 50%; background: var(--c-text); }
+.o { position: absolute; left: var(--grid-x); top: 600px; font: 500 var(--t-small) var(--f-body); color: var(--c-dim); }
+.end { position: absolute; left: 1300px; }
+.end .v { font-size: calc(var(--t-big) * var(--display-scale)); line-height: 1; }
+.end p { margin: 14px 0 0; font: 500 var(--t-body) var(--f-body); color: var(--c-dim); }
+.end .kb-src { margin-top: 12px; }
+.up { top: 250px; } .down { top: 690px; }
+</style></head>
+<body data-duration="6">
+<!-- 剪刀差：改左上的小标签、起点说明、两端的数字、说明和各自的出处（两个数字常常来自两项调查，出处分开挂）。
+     两条线从 (260,560) 出发，终点 (1240,330) 和 (1240,790)；改角度就改 path 的终点，数字块的 top 跟着挪。
+     负号用全角“−”。只有下面那个数字用重点色。 -->
+<div class="kb-head left" data-in="0"><b>同一个行业</b></div>
+<svg class="g" viewBox="0 0 1920 1080">
+  <path class="kb-stroke text bold" pathLength="1" d="M260 560 L1240 330" data-draw="0.6" data-dur="1.2"/>
+  <path class="kb-stroke bold" pathLength="1" d="M260 560 L1240 790" data-draw="1.9" data-dur="1.2"/>
+</svg>
+<div class="dot" data-in="0.3" data-fx="pop"></div>
+<div class="o" data-in="0.4">AI 进了律所</div>
+<div class="end up" data-in="1.5"><div class="v kb-white kb-num"><span data-count="1.5" data-to="83">0</span>%</div><p>律师在工作中用 AI</p><div class="kb-src">Bloomberg Law<i></i>2026-06<b>C</b></div></div>
+<div class="end down" data-in="2.8"><div class="v kb-big kb-num"><span data-count="2.8" data-to="4">0</span>%</div><p>客户看到工时减少</p><div class="kb-src">Axiom 委托调查<i></i>2026-09<b>B</b></div></div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
+</body></html>

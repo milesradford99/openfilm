@@ -92,3 +92,14 @@ svg { overflow: visible; }
 /* 打字机光标 */
 [data-type]::after { content: ""; display: inline-block; width: .08em; height: 1em; margin-left: .08em; vertical-align: -.12em; background: var(--c-accent); opacity: 0; }
 [data-type][data-caret="on"]::after { opacity: 1; }
+
+/* ---------- 出处（v0.4，行业系列） ---------- */
+/* 来源脚注：每个上屏的数字都挂一行。写法：<div class="kb-src">Gallup<i></i>2026-10<b>A</b></div>
+   <i></i> 是分隔点；<b> 是证据等级 A 到 D（实线框）；厂商、机构自述的说法加 <b class="claim">宣称</b>（虚线框，看起来更“轻”）。
+   等级定义跟着报告走：A 论文、财报、平台一手数据；B 官方或厂商公告、有方法说明的调查；C 媒体转述；D 二手线索。 */
+.kb-src { display: flex; align-items: center; gap: 14px; font: 400 var(--t-label) var(--f-label); letter-spacing: .04em; color: var(--c-dim); white-space: nowrap; }
+.kb-src i { width: 4px; height: 4px; border-radius: 50%; background: var(--c-dim); }
+.kb-src b { margin-left: 6px; padding: 1px 9px; border: 1px solid var(--c-dim); border-radius: 3px; font: 600 22px var(--f-label); letter-spacing: .04em; color: var(--c-text); }
+.kb-src b.claim { border-style: dashed; color: var(--c-dim); font-weight: 500; }
+/* 页面左下角的固定位置（在字幕安全区上面） */
+.kb-src.foot { position: absolute; left: var(--grid-x); top: 846px; }
