@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="kb.css">
+<style>
+/* 高手档案卡：一个真实的人怎么用 AI。左边是人：名字、身份、用到第几级；右边三项固定：怎么用 / 怎么核 / 利益冲突。
+   “利益冲突”这一项是本系列的规矩：他在卖相关产品，就要说出来。 */
+.l { position: absolute; left: var(--grid-x); top: 260px; width: 760px; }
+.l .n { margin-top: var(--s-3); font-size: var(--t-h1); }
+.l .role { margin-top: var(--s-2); font: 500 var(--t-small) var(--f-body); color: var(--c-dim); }
+.l .lv { margin-top: var(--s-5); display: flex; align-items: baseline; gap: 20px; }
+.l .lv b { font-size: calc(var(--t-big) * var(--display-scale)); line-height: 1; }
+.l .lv span { font: 500 var(--t-small) var(--f-body); color: var(--c-dim); }
+.l .kb-src { margin-top: var(--s-4); }
+.r { position: absolute; left: 1000px; top: 260px; width: 760px; padding-left: 48px; border-left: 1px solid var(--c-faint); }
+.r > div { padding: 18px 0 26px; }
+.r .kb-label { display: block; }
+.r p { margin: 10px 0 0; font: 500 var(--t-body) var(--f-body); line-height: 1.45; color: var(--c-text); }
+</style></head>
+<body data-duration="7">
+<!-- 高手档案卡：改名字、身份、层级（L1–L5）、出处，右边三项每项 2 行以内。
+     社媒半实名账号写账号名，出处里写平台和“一线 · 中”。没有利益冲突也要写“无明显利益冲突”。 -->
+<div class="l">
+  <span class="kb-label" data-in="0">最会用的人 · 01</span>
+  <div class="n kb-white" data-in="0.2">Vanessa Challess</div>
+  <div class="role" data-in="0.4">英国小律所 Bonsai Law 创始人</div>
+  <div class="lv" data-in="0.7"><b class="kb-big kb-num">L4</b><span>接近 L5</span></div>
+  <div class="kb-src" data-in="0.9">Law Society Gazette<i></i>记者采访<b>C</b></div>
+</div>
+<div class="r" data-stagger="1.3" data-step="0.6" data-fx="fade">
+  <div><span class="kb-label">怎么用</span><p>用 Claude Code 自己写案件管理系统，里面跑 7 个行政 agent</p></div>
+  <div><span class="kb-label">怎么核</span><p>客户数据不出所里的系统，判断留给人</p></div>
+  <div><span class="kb-label">利益冲突</span><p>有：她把这套系统拆成了软件公司在卖</p></div>
+</div>
+<script type="module">import { mount } from './kb.js'; mount();</script>
+</body></html>
