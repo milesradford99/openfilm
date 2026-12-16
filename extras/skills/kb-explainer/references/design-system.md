@@ -84,7 +84,7 @@
 1. 复制一个最接近的 `themes/palette-*.css`，改名、改值。重点色挑一个就够；`--c-dim`、`--c-faint` 用主文字色加透明度，保证同一色调。
 2. 字体不够用时，同样复制 `type-*.css`。**只收 SIL OFL 这类明确允许商用的字体**；“官方说免费”但协议不标准的不收。中文大字体从 Google Fonts 或 jsDelivr 的切片字体（`@chinese-fonts/*`）加载，按需下载，不用整包。
 3. 跑 `node extras/skills/kb-explainer/scripts/check-design.mjs`，确认 token 齐全。
-4. 用 `openfilm look` 看 4 个代表页（钩子大字、标注、一对多、增长折线）在新主题下的样子，再写进上面的主题表。
+4. 用 `openfilm film look` 看 4 个代表页（钩子大字、标注、一对多、增长折线）在新主题下的样子，再写进上面的主题表。
 
 ### 加一个组件
 
@@ -93,7 +93,7 @@
 3. 动画只写 `data-*` 属性（见 `kb.js` 里 `mount()` 的注释）。实在要特殊动画（天平偏转、摆锤、齿轮），把函数传给 `mount`：`mount((t) => { … })`，它每帧在内置动作之后调用，只能用 t 和 `kb.js` 导出的纯函数（`lerp`、`prog`、`easeInOut`…）算画面。例子见 `photo-mechanism.html`。
 4. 单行锚点加 `data-fit`：不折行，放不下自动缩字号；在组件注释里写上建议字数。
 5. 带 `data-in` 的元素会被引擎设置 `translate`、`scale`、`clip-path`，布局不要靠这几个属性（用 `left`、`top`、`margin`）。
-6. 跑 `check-design.mjs`，换三套主题各 `openfilm look` 一次，再把它加进 `components.md` 的清单。
+6. 跑 `check-design.mjs`，换三套主题各 `openfilm film look` 一次，再把它加进 `components.md` 的清单。
 
 ### 加图标
 

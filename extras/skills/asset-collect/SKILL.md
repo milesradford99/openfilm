@@ -7,7 +7,7 @@ description: 用 catbus 从 YouTube、B 站、抖音、小红书等平台搜索�
 
 [catbus](https://github.com/cv-cat/catbus) 是一个外部命令行工具（MIT），一套命令操作十几个平台：搜索、看详情、下载、导出评论，输出统一的 JSON。这份 skill 不带它的代码，只调用它；`scripts/catbus-collect.mjs` 把它下载的东西整理进 OpenFilm 的素材库，并写来源记录。
 
-建立在 `media` 之上：入库后用 `openfilm get my-media` 搜到并 `--take` 进项目，和用户自己的素材走同一条路。
+建立在 `media` 之上：入库后用 `openfilm media get my-media` 搜到并 `--take` 进项目，和用户自己的素材走同一条路。
 
 **素材怎么用由用户自己把控**：下载下来的素材可以直接用在成片里，包括做背景实拍。agent 不替用户判断版权，也不拦；只负责把每个文件的来源记清楚，用户需要时能查到、能署名。
 
@@ -59,8 +59,8 @@ node $C sources <项目文件夹> --write     # 列出项目里用到的网络�
 ## 在工作流里怎么用
 
 1. **选题和研究**（kb-explainer 第 1、2 步）：`search` 看同题视频的标题、播放量，找角度；需要时用 catbus 直接导出评论区（`catbus <平台> comment list <条目> --all -o jsonl`），整理观众真正问的问题，写进 `research.md`，挂链接。
-2. **背景实拍与水印处理**：按 `shotlist.json` 每段的 `background.query` 搜索，挑画面干净、少字幕、镜头稳的；用 `--from/--to` 只取需要的一段（背景一般 10 到 30 秒够用），`--tags` 写上画面内容，下次直接 `list` 或 `openfilm get my-media` 找。`background.source` 填入库后的文件名。
-   - **水印现状**：抖音、小红书经 `catbus` 下载的是无平台角标的原流；B 站部分稿件在左上/右上角自带 `UP主 | bilibili` 烧录水印。本工具不做破坏画质的 AI 抹除重编码——入库后用 `openfilm look <素材>` 看一眼：角落小水印在 `film.html` 里把这条视频的框放得比画面大一点、超出部分自然裁掉（如 `left: -115px; top: -65px; width: 2150px; height: 1210px`，四边各裁约 6%；配合 `object-position` 往水印的反方向偏），就能推出画面外。不要在片段的 style 里写静态 `scale` 或 `transform`：OpenFilm 只允许用框的位置和大小摆放片段，这类写法会报错；`kb-push` 动画里的 `scale` 不受影响；水印压在画面中间的直接换一条。
+2. **背景实拍与水印处理**：按 `shotlist.json` 每段的 `background.query` 搜索，挑画面干净、少字幕、镜头稳的；用 `--from/--to` 只取需要的一段（背景一般 10 到 30 秒够用），`--tags` 写上画面内容，下次直接 `list` 或 `openfilm media get my-media` 找。`background.source` 填入库后的文件名。
+   - **水印现状**：抖音、小红书经 `catbus` 下载的是无平台角标的原流；B 站部分稿件在左上/右上角自带 `UP主 | bilibili` 烧录水印。本工具不做破坏画质的 AI 抹除重编码——入库后用 `openfilm film look <素材>` 看一眼：角落小水印在 `film.html` 里把这条视频的框放得比画面大一点、超出部分自然裁掉（如 `left: -115px; top: -65px; width: 2150px; height: 1210px`，四边各裁约 6%；配合 `object-position` 往水印的反方向偏），就能推出画面外。不要在片段的 style 里写静态 `scale` 或 `transform`：OpenFilm 只允许用框的位置和大小摆放片段，这类写法会报错；`kb-push` 动画里的 `scale` 不受影响；水印压在画面中间的直接换一条。
 3. **产品演示、证据画面**：讲某个工具时，下载它官方的演示视频，截需要的几秒做证据窗。
 4. **拆参考片**：下载同类爆款，交给 rea-video 等工具拆结构和节奏。
 5. **交付前**：跑 `sources <项目> --write`，来源统一记进 `assets/SOURCES.md`。

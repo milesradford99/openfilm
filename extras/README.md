@@ -30,7 +30,7 @@ ln -s "$(pwd)/extras/skills/kb-explainer" ~/Movies/OpenFilm/Skills/kb-explainer
 # Windows / Linux：放到 ~/Videos/OpenFilm/Skills/；或设环境变量 OPENFILM_SKILLS 指向别的文件夹
 ```
 
-也可以只给某个项目用：复制到那个项目的 `skills/kb-explainer/`。
+也可以只给某个项目用：复制到那个项目的 `skills/kb-explainer/`。注意 新版 OpenFilm，项目里的技能要在 Studio 里点“允许”才会交给 agent，文件一改就要重新允许；所以更推荐上面的软链接装法。
 
 装好后在 Studio 的 Community 窗口里能看到“口播知识视频”，打开开关即可。对 agent 说“用口播知识视频的流程做一期关于……的视频”。
 
@@ -47,11 +47,11 @@ mkdir -p ~/.openfilm/providers/qwen-mlx
 ln -sf "$(pwd)/extras/providers/qwen-mlx/provider.mjs" ~/.openfilm/providers/qwen-mlx/provider.mjs
 ```
 
-默认优先使用 `OPENFILM_QWEN_MLX_PYTHON`、`extras/providers/qwen-mlx/.venv/bin/python` 或 `~/projects/personal-podcast/.venv/bin/python`（需安装 `mlx-audio`、`numpy`、`soundfile`、`sherpa-onnx` 及系统 `ffmpeg`）。安装后在 Studio 设置 › Services 里把 Voice-over（TTS）选为 **Qwen3-TTS (MLX Local)** 即可，命令行也支持 `openfilm get tts --via qwen-mlx --voice female|male`。
+默认优先使用 `OPENFILM_QWEN_MLX_PYTHON`、`extras/providers/qwen-mlx/.venv/bin/python` 或 `~/projects/personal-podcast/.venv/bin/python`（需安装 `mlx-audio`、`numpy`、`soundfile`、`sherpa-onnx` 及系统 `ffmpeg`）。安装后在 Studio 设置 › Services 里把 Voice-over（TTS）选为 **Qwen3-TTS (MLX Local)** 即可，命令行也支持 `openfilm media get tts --via qwen-mlx --voice female|male`。
 
 ## skills/asset-collect：网络素材收集（catbus）
 
-用外部工具 [catbus](https://github.com/cv-cat/catbus) 从 YouTube、B 站、抖音、小红书等平台搜索、下载素材（背景实拍、产品演示、参考片），存进 OpenFilm 的素材库 `Saved/网络素材/<平台>/`，每个文件旁边有一份 `.source.json` 记下来源链接和作者。`openfilm get my-media` 能直接搜到这些文件。素材怎么用由使用者自己把控。
+用外部工具 [catbus](https://github.com/cv-cat/catbus) 从 YouTube、B 站、抖音、小红书等平台搜索、下载素材（背景实拍、产品演示、参考片），存进 OpenFilm 的素材库 `Saved/网络素材/<平台>/`，每个文件旁边有一份 `.source.json` 记下来源链接和作者。`openfilm media get my-media` 能直接搜到这些文件。素材怎么用由使用者自己把控。
 
 ### 安装
 
