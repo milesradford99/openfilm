@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * `openfilm get`: media for a project (voice-over, music, sound effects, transcripts, pictures, video) from a provider
+ * `openfilm media get`: media for a project (voice-over, music, sound effects, transcripts, pictures, video) from a provider
  * the person connected with their own key (providers/). The CLI sends the verb and its options to Studio (`/api/get`);
  * here they are checked, a provider is picked (`--via`, else the person's choice in Studio's Settings; none chosen,
  * nothing runs), it runs, and what comes back lands in the project: files under assets/ only, and timed speech's
@@ -29,20 +29,24 @@ import { randomUUID } from 'node:crypto';
 import { realpathSync } from 'node:fs';
 import { lstat, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { createHash } from 'node:crypto';
 import { mediaTransfer } from './media-transfer.mjs';
 import { fileURLToPath } from 'node:url';
-import { FILM_FILE, clipKind } from '../../src/film-doc.mjs';
-import { spokenLines } from './captions.mjs';
+import { clipKind } from '../../src/media-kind.mjs';
+import { isProjectFolder } from '../../src/project-folder.mjs';
+import { spokenLines } from './transcripts.mjs';
 import { dropTranscripts, readTranscript, transcriptIsCurrent, transcriptPath, writeTranscript } from './transcripts.mjs';
 import { readable } from './files.mjs';
 import { HttpError, json, readJson } from './http.mjs';
-import { kindOf, modelFor, providerKey } from './keys.mjs';
-import { chooseProvider, freshProviders, isAudioGeneration, listProviders, providerSettings } from './providers/index.mjs';
+import { kindOf, providerKey } from './keys.mjs';
+import { keyOf } from './providers/catalog.mjs';
+import { doorFor } from './providers/door.mjs';
+import { chooseProvider, chosenModel, freshProviders, listProviders, madeNowWith, providerSettings, runOfKey, servicesReady } from './providers/index.mjs';
+import { pluginsDir } from '../../src/plugins-dir.mjs';
 import { noteMade } from './media-made.mjs';
 import { addedDir } from './providers/added.mjs';
-import { isOutputName, mediaSeconds, translatedLines, translationAsk } from './providers/common.mjs';
+import { fitPcm, isOutputName, mediaSeconds, STS_SPEECH_RATE, translatedLines, translationAsk, wav } from './providers/common.mjs';
 import { CALL_TIMEOUT_SEC, callService, servicesHelp } from './custom-services.mjs';
 import { privateVoiceForSpeech, SAMPLE_INPUT } from './voices.mjs';
 import { voiceAssets, voiceFolder } from './voice-store.mjs';
@@ -56,7 +60,14 @@ import { mediaInput } from './media-input.mjs';
  * @typedef {import('./providers/contract.mjs').RunResult} RunResult
  * @typedef {import('./providers/contract.mjs').Spend} Spend
  * @typedef {import('./providers/contract.mjs').Verb} Verb
- * @typedef {import('./captions.mjs').TranslateLines} TranslateLines
+ * @typedef {{ token: string, startSec: number, endSec?: number }} TranslatedWord a word of the voice, its times (s)
+ * Translates one voice's lines: one string per line, in order. Given each line's times in the source (`times`), and
+ * for context the voice's whole text, its words' times (from the transcript's timed words, else one per line) and
+ * its length. Throws an Error with `code: 'not-connected'` (or `status: 401`) when there is no provider to do it with.
+ * @typedef {(job: { src: string, language: string, lines: string[], times: { startSec: number, endSec: number }[], text: string, words: TranslatedWord[], dur: number, signal?: AbortSignal }) => Promise<string[]>} TranslateLines
+ * Transcribes one source of the project (writing its transcript), or throws an Error saying why it could not (no
+ * service for it: `code: 'not-connected'`).
+ * @typedef {(root: string, src: string, signal: AbortSignal) => Promise<void>} Transcribe
  */
 
 /**
@@ -69,6 +80,9 @@ import { mediaInput } from './media-input.mjs';
 
 const out = /** @type {Option} */ ({ value: 'name', required: true });
 const prompt = /** @type {Option} */ ({ value: 'text', required: true });
+/** The longest part of a recording `sts` changes at once (s), and the shortest. */
+const STS_MOST_S = 20 * 60;
+const STS_LEAST_S = 0.3;
 
 /** The verbs, their options and where their files go. A provider takes the options it can honor and says so for the rest. */
 export const VERBS = /** @type {Record<string, VerbSpec>} */ ({
@@ -83,6 +97,16 @@ export const VERBS = /** @type {Record<string, VerbSpec>} */ ({
       + 'Two voices (--voice twice, or "a+b") speak a dialogue, where a service has a model for it: each line of --text is one turn, the voices taking turns from the first, or a line starting "1:" or "2:" says whose; each turn is a cue.',
     dir: 'assets/audio/vo', timeoutSec: 600,
     options: { out, text: { value: 'text', required: true }, voice: { value: 'voiceId', required: true, repeat: 'many' } },
+  },
+  sts: {
+    help: 'A recording\'s voice changed for another\'s (speech to speech): its words, pace, pauses and feeling kept, only the voice another, and as long as '
+      + 'the part it changes, to the sample, so it takes that part\'s place on the timeline (a sound clip in place of the one it was, or a video\'s own sound '
+      + 'taken off it). --src a sound or video file in the project; --from and --to the part of it, in its own seconds (all of it without them, '
+      + `${STS_MOST_S / 60} minutes at most); --track which of its sounds (from 1). --voice a voice of the service (\`openfilm media get voice\` lists them), or one of the `
+      + 'person\'s own voices (by its name in Studio). Returns src and dur; its transcript is the recording\'s own words of that part, so never run asr on it.',
+    dir: 'assets/audio/vo', timeoutSec: 1200,
+    options: { out, src: { value: 'path', required: true, path: 'speech' }, voice: { value: 'voiceId', required: true },
+      from: { value: 'seconds', min: 0, max: 86400 }, to: { value: 'seconds', min: 0.1, max: 86400 }, track: { value: 'n', min: 1, max: 64, integer: true } },
   },
   sfx: {
     help: 'A sound effect. Returns src, its measured dur and, when measured, attack (seconds into the file where the hit is) and peakDb. --sec is a request: the dur returned is what it is. May use credits from the selected service. If it fails, tell the person before trying again or switching services.',
@@ -167,18 +191,18 @@ const makers = (verb) => {
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names.at(-1)}` : names[0] ?? 'no service here makes it yet';
 };
 /* Starting another paid take while a matching request is pending is an explicit choice. */
-for (const kind of ['tts', 'sfx', 'music', 'image', 'video', 'cutout', 'asr']) VERBS[kind].options.fresh = {};
+for (const kind of ['tts', 'sts', 'sfx', 'music', 'image', 'video', 'cutout', 'asr']) VERBS[kind].options.fresh = {};
 
 /** What is not connected here, which services make each, and where the person connects one. @param {string[]} verbs */
 const notConnected = (verbs) => `Not connected here: ${verbs.map((v) => `${v} (${makers(v)})`).join(', ')}. `
   + `Each works only once the person connects a service that makes it. ${WHERE_TO_CONNECT}`;
 /** Whether any of the services, connected or not, can make `verb`. */
 const offered = (/** @type {string} */ verb) => listProviders().some((p) => /** @type {readonly string[]} */ (p.verbs).includes(verb));
-/** The whole of `openfilm get` when nothing is connected. */
+/** The whole of `openfilm media get` when nothing is connected. */
 const nothing = () => 'Nothing is connected for media here: each kind works only once the person connects a service that makes it (below). '
   + 'Until then, take what OpenFilm\'s own library has (its verbs are free and need nothing connected), make sound and pictures in code, '
   + 'or use a service the person has a key for (with its API docs), and save them under assets/. '
-  + `\`openfilm get <what> --help\` shows what one kind takes (${Object.keys(VERBS).filter((v) => !WEB_VERBS.includes(v) && offered(v)).join(', ')}).`;
+  + `\`openfilm media get <what> --help\` shows what one kind takes (${Object.keys(VERBS).filter((v) => !WEB_VERBS.includes(v) && offered(v)).join(', ')}).`;
 
 /** What `call` says when the person has added no service of their own. */
 const NO_OWN_SERVICES = 'The person has added no services of their own. In Studio, the OpenFilm logo at the top left opens Settings: '
@@ -186,21 +210,38 @@ const NO_OWN_SERVICES = 'The person has added no services of their own. In Studi
 
 /** Each kind of media, in words (finding voices is part of voice-over). */
 const WORDS = /** @type {Record<string, string>} */ ({
-  tts: 'voice-over', music: 'music', sfx: 'sound effects', asr: 'transcripts', cutout: 'backgrounds taken out', image: 'images', 'image-search': 'image search', 'video-search': 'video search',
+  tts: 'voice-over', sts: 'voice changing', music: 'music', sfx: 'sound effects', asr: 'transcripts', cutout: 'backgrounds taken out', image: 'images', 'image-search': 'image search', 'video-search': 'video search',
   video: 'video', translate: 'subtitle translation', 'web-search': 'web search',
 });
-/** The media services `get` can use, by name (none comes first), what each makes, and where the person connects them. */
-export const services = () => `Media services, each used with the person's own key: ${listProviders()
-  .map((p) => ({ name: p.name, makes: p.verbs.filter((v) => WORDS[v]).map((v) => WORDS[v]).join(', ') }))
-  /* Local services, with no model installed, make nothing yet */
-  .filter((p) => p.makes)
-  .sort((a, b) => a.name.localeCompare(b.name)).map((p) => `${p.name} (${p.makes})`).join(', ')}. ${WHERE_TO_CONNECT} ${ADD_ONE()}`;
+/**
+ * The media services `get` can use, by name (none comes first), what each makes, and where the person connects them:
+ * those used with the person's own key, then those on their own computer that take none (Local services, their
+ * ComfyUI), named only while they can run (a model installed, a workflow added).
+ */
+export const services = () => {
+  const listed = (/** @type {Provider[]} */ all) => all
+    .map((p) => ({ name: p.name, makes: p.verbs.filter((v) => WORDS[v]).map((v) => WORDS[v]).join(', ') }))
+    .filter((p) => p.makes)
+    .sort((a, b) => a.name.localeCompare(b.name)).map((p) => `${p.name} (${p.makes})`).join(', ');
+  const all = listProviders();
+  const own = listed(all.filter((p) => p.ready?.()));
+  return `Media services, each used with the person's own key: ${listed(all.filter((p) => !p.ready))}. `
+    + `${own ? `On the person's own computer, free, with no key: ${own}. ` : ''}${WHERE_TO_CONNECT} ${ADD_ONE()}`;
+};
 
-/** How a service that is not built in is added: a provider module of its own, read like the built-in ones. */
-const ADD_ONE = () => `A service not listed is added as a provider: ${join(addedDir(), '<id>', 'provider.mjs')}, whose default export follows `
-  + `${fileURLToPath(new URL('./providers/contract.mjs', import.meta.url))} (as ${fileURLToPath(new URL('./providers/openrouter.mjs', import.meta.url))} does), `
-  + 'written from the service\'s API docs; once the person adds its key in Settings → Services, it makes media like the others, on the canvas too. '
-  + 'Try it with `openfilm get <verb> --via <id>`.';
+/**
+ * How a service that is not built in is added: a provider module of its own, read like the built-in ones, which
+ * imports what services share from the public module (OpenFilm's own import it as `openfilm/service`) by its address.
+ */
+const ADD_ONE = () => `A service not listed is added as a provider: ${join(addedDir(), '<id>', 'provider.mjs')}, whose default export is `
+  + `service({ ... }) imported from ${new URL('./providers/service.mjs', import.meta.url).href} (OpenFilm's own services import it as openfilm/service), `
+  + `as ${fileURLToPath(new URL('./providers/contract.mjs', import.meta.url))} says and OpenFilm's own services do (each a plugin of ${pluginsDir()}: <id>/<id>.mjs), `
+  + 'written from the service\'s API docs. It never has the key: it names the hosts its key goes to (key.hosts) and writes {key} where the docs put it '
+  + '(a header, the address), and its requests go through ctx.door (call does). Once the person adds its key in Settings → Services, it makes media like the others, on the canvas too. '
+  + 'A model server on the person\'s own computer or network (a local video model\'s API, an all-in-one package) takes no key: give its provider `ready: () => true` '
+  + 'and call its address with fetch; it is connected at once, free, and its models are on the canvas. ComfyUI needs no provider: the person adds a workflow '
+  + 'exported from it (Workflow → Export (API)) in Settings → Services → ComfyUI, and each is a model (--via comfyui). '
+  + 'Try it with `openfilm media get <verb> --via <id>`.';
 
 /** How long the person has to answer a question about spending. */
 const ASK_WAIT_MS = 15 * 60_000;
@@ -229,12 +270,34 @@ export function flagHelp(name, o) {
 }
 
 /**
+ * `--out` as a name: one given with a folder or an extension (vo/1, assets/audio/vo/intro.mp3) is taken by its name, as
+ * a kind's files land in its own folder with the extension the service gives (an agent's `--out vo/1` was refused, and
+ * it asked again). One whose path leaves the project is refused before (outLeaves). @param {string} out
+ */
+export const outName = (out) => (/[\\/]|\.[a-z0-9]{2,4}$/i.test(out) ? out.split(/[\\/]/).filter(Boolean).pop()?.replace(/\.[a-z0-9]{2,4}$/i, '') || out : out);
+
+/**
+ * Whether `--out`, read as a path in the project at `root`, leaves it (`../outside`, `vo/../../outside`, `/tmp/outside`,
+ * `C:\outside`): refused before any service is asked, never taken by its name (outName), as it asks for a file where
+ * nothing lands. `\` is a folder's separator here as on Windows.
+ * @param {string} root @param {string} out
+ */
+export function outLeaves(root, out) {
+  const rel = relative(resolve(root), resolve(root, out.replace(/\\/g, '/')));
+  return rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel);
+}
+
+const OUT_IS_A_NAME = '--out is a name, without a folder or an extension, up to 120 characters valid on macOS, Windows and Linux (e.g. --out intro)';
+
+/**
  * The verb's options from what the CLI sent (`{ name: string | true | (string | true)[] }`): known, typed, checked and
  * with their defaults. Paths must be files of the project of the right kind. Throws a GetError (exit 2) saying what is
  * wrong.
  * @param {string} root @param {string} verb @param {Record<string, unknown>} given
  */
 export async function checkArgs(root, verb, given) {
+  /* the services, from their plugins, before any is named or chosen */
+  await servicesReady();
   const spec = VERBS[verb];
   if (!spec) throw usage(`there is no ${verb || 'verb'}; there is ${Object.keys(VERBS).join(', ')}`);
   const all = Object.entries(spec.options).map(([n, o]) => flagHelp(n, o)).join(' ');
@@ -267,13 +330,16 @@ export async function checkArgs(root, verb, given) {
     if (args[name] === undefined && option.default !== undefined) args[name] = option.default;
     if (args[name] === undefined && option.required) throw usage(`${verb} needs ${flagHelp(name, option)}`);
   }
-  if (args.out !== undefined && (!isOutputName(args.out) || /\.[a-z0-9]{2,4}$/i.test(args.out))) {
-    throw usage('--out is a name, without a folder or an extension, up to 120 characters valid on macOS, Windows and Linux (e.g. --out intro)');
+  if (typeof args.out === 'string') {
+    if (outLeaves(root, args.out)) throw usage(`--out ${JSON.stringify(args.out)} leaves the project. ${OUT_IS_A_NAME}`);
+    args.out = outName(args.out);
   }
+  if (args.out !== undefined && (!isOutputName(args.out) || /\.[a-z0-9]{2,4}$/i.test(args.out))) throw usage(OUT_IS_A_NAME);
   for (const [name, option] of Object.entries(spec.options)) {
     if (!option.path || args[name] === undefined) continue;
     for (const rel of /** @type {string[]} */ ([args[name]].flat())) await projectFile(root, rel, name, option.path);
   }
+  if (typeof args.from === 'number' && typeof args.to === 'number' && !(args.to - args.from >= STS_LEAST_S)) throw usage(`--to comes at least ${STS_LEAST_S} s after --from`);
   if (args['last-frame'] && !args['first-frame']) throw usage('--last-frame needs --first-frame');
   if (args['first-frame'] && args['input-reference']) throw usage('--first-frame and --input-reference do not go together');
   return args;
@@ -298,7 +364,8 @@ async function projectFile(root, rel, name, want) {
 
 /**
  * The question asked in Studio: 'allow', 'deny', 'timeout', or null when no page shows the project.
- * @typedef {(spend: Spend) => Promise<'allow' | 'deny' | 'timeout' | null>} Ask
+ * @typedef {'allow' | 'deny' | 'timeout' | { feedback: string }} SpendAnswer
+ * @typedef {(spend: Spend) => Promise<SpendAnswer | null>} Ask
  */
 
 /**
@@ -330,13 +397,19 @@ export async function runGet(root, verb, given, { via, model, yes = false, ask, 
     return show(await speechReceipt(root, 'asr', String(args.src), { skip: true, note: 'It has a transcript already, made since the file last changed (--force makes it again).' }));
   }
   const settings = await providerSettings();
-  const audio = isAudioGeneration(verb);
-  if (audio && settings.use[verb] === '' && !recoverOnly) {
-    throw new GetError(`Generating ${WORDS[verb]} is off in Settings → Services. Use the project's existing audio or the free library. Only the person can turn generation back on.`);
+  /* music and sound effects: their runs are recorded, and the free library is there instead */
+  const audio = verb === 'music' || verb === 'sfx';
+  /* turned off by the person (listing voices is voice-over's: keys kindOf) */
+  const offKind = kindOf(verb);
+  if (settings.use[offKind] === '' && !recoverOnly) {
+    const instead = offKind === 'music' || offKind === 'sfx' ? ' Use the project\'s existing audio or the free library.'
+      : offKind === 'tts' || offKind === 'sts' ? ' Use recordings already in the project, or ones the person gives.'
+        : ' Use what is already in the project, or what the person gives.';
+    throw new GetError(`Turned off by the person: ${WORDS[offKind] ?? offKind} is off in Settings → Services (None is chosen).${instead} Only the person can turn it back on.`);
   }
   /* one voice given once is that voice; a private one may be named as Studio showed it, by its uid or by its name */
   if (verb === 'tts' && Array.isArray(args.voice) && args.voice.length === 1) args.voice = args.voice[0];
-  if (verb === 'tts' && typeof args.voice === 'string' && args['voice-sample'] === undefined) args.voice = privateVoiceAlias(args.voice, voiceAssets());
+  if ((verb === 'tts' || verb === 'sts') && typeof args.voice === 'string' && args['voice-sample'] === undefined) args.voice = privateVoiceAlias(args.voice, voiceAssets());
   const privateVoice = verb === 'tts' && typeof args.voice === 'string' && args.voice.startsWith('my:');
   /* a voice of OpenFilm's service is its recording, sent with the run under SAMPLE_INPUT; --voice keeps its name */
   let sampleOf = '';
@@ -350,6 +423,23 @@ export async function runGet(root, verb, given, { via, model, yes = false, ask, 
     else args.voice = voice.voiceId;
     args.language = voice.language;
   }
+  /* a voice changed into one of the person's own: its recording goes with the run (SAMPLE_INPUT), cloned by the
+     service that changes it, with their own key or OpenFilm's; --voice keeps its name */
+  if (verb === 'sts' && typeof args.voice === 'string' && args.voice.startsWith('my:')) {
+    const uid = args.voice.slice(3);
+    const voice = voiceAssets().find((v) => v.uid === uid);
+    if (!voice || voice.status !== 'ready') throw usage('This private voice no longer exists or is not ready: choose another voice in the library.');
+    args['voice-sample'] = SAMPLE_INPUT;
+    sampleOf = join(voiceFolder(voice.uid), 'sample.wav');
+    if (voice.language) args.language = voice.language;
+  }
+  /* a model named by its key with no --via (`elevenlabs/eleven_v4`, as Studio's model tags name them): its first ready
+     way, the person's own key before their credits (providers/catalog.mjs) */
+  if (model !== undefined && via === undefined) {
+    const byKey = runOfKey(verb, model, settings);
+    if (byKey?.via) { via = byKey.via; model = byKey.model || undefined; }
+    else if (byKey) throw usage(`${byKey.entry.name} cannot be made now: connect ${byKey.entry.ways.map((w) => listProviders().find((p) => p.id === w.via)?.name ?? w.via).join(' or ')} in Studio's Settings → Services.`);
+  }
   /* `--via` names one: when it cannot, it says why (no such provider, not this verb, no key) */
   let provider = await chooseProvider(/** @type {Verb} */ (verb), { via: via ?? null, settings, recoverOnly }).catch((e) => {
     throw usage(audio ? `${e.message} Stop and tell the person before using another service.` : e.message);
@@ -359,13 +449,18 @@ export async function runGet(root, verb, given, { via, model, yes = false, ask, 
     throw new GetError(`${notConnected([verb])} Tell the person. Until then, make it in code, or use a service the person has a key for (with its API docs), and save it under assets/.`);
   }
 
+  if (verb === 'sts' && sampleOf && provider.id !== 'openfilm' && !provider.clones) {
+    throw usage(`${provider.name} cannot change a voice into one of the person's own voices: choose one of its voices (\`openfilm media get voice --via ${provider.id}\`).`);
+  }
+  /* the part of the recording a voice is changed in, as it is sent (voicePart) */
+  const speech = verb === 'sts' ? await voicePart(root, args, signal) : null;
   /* the model named for this run: one the provider has for this kind of media */
   const kind = /** @type {Verb} */ (kindOf(verb));
   let offered = provider.models?.[kind] ?? [];
   if (model !== undefined && !offered.some((m) => m.id === model)) {
     throw usage(offered.length ? `--model is one of ${offered.map((m) => m.id).join(', ')} with ${provider.name}` : `${provider.name} names no models for ${verb}`);
   }
-  let runModel = model ?? modelFor(settings, provider, verb);
+  let runModel = model ?? chosenModel(settings, provider, verb);
   /* two voices are a dialogue: spoken by the model that speaks one, and only it (one voice never is) */
   if (verb === 'tts') {
     const voices = (Array.isArray(args.voice) ? args.voice : [args.voice]).flatMap((v) => String(v ?? '').split('+')).filter(Boolean);
@@ -404,8 +499,8 @@ export async function runGet(root, verb, given, { via, model, yes = false, ask, 
     runModel = routed.model ?? runModel;
     voiceNote = routed.note ?? '';
   }
+  const videoSpec = verb === 'video' ? (offered.find((m) => m.id === runModel) ?? offered[0])?.spec : undefined;
   if (verb === 'video') {
-    const videoSpec = (offered.find((m) => m.id === runModel) ?? offered[0])?.spec;
     for (const [flag, count] of /** @type {const} */ ([['video', videoSpec?.clip], ['voice', videoSpec?.voice]])) {
       const files = args[flag];
       const max = typeof count === 'number' ? count : 1;
@@ -415,30 +510,36 @@ export async function runGet(root, verb, given, { via, model, yes = false, ask, 
 
   const spec = VERBS[verb];
   const said = /** @type {string[]} */ (voiceNote ? [voiceNote] : []);
-  /* OpenFilm's service may run a job up to 21 minutes, and its result is fetched after: wait longer than it can take */
-  const waitSec = provider.id === 'openfilm' ? 50 * 60 : spec.timeoutSec + 60;
+  /* OpenFilm's service may run a job up to 21 minutes, and its result is fetched after: wait longer than it can take.
+     One on the person's own computer (Local services, their ComfyUI) takes what their machine takes: a clip on a home
+     graphics card can take most of an hour, behind what else ComfyUI has queued */
+  const waitSec = provider.id === 'openfilm' ? 50 * 60 : provider.ready ? 3 * 60 * 60 : spec.timeoutSec + 60;
   const clock = deadline(waitSec, signal);
   /** @param {Spend} spend */
   const approve = async (spend) => {
     if (yes) return;
     clock.pause();
-    try { await approved(spend, ask ? await ask(spend) : null); } finally { clock.resume(); }
+    try { approved(ask ? await ask(spend) : null); } finally { clock.resume(); }
   };
+  /* the person's key stays here: the run is given a door that puts it where the service says (providers/door.mjs) */
+  const keyValue = providerKey(provider, settings)?.key ?? '';
   const ctx = {
-    key: providerKey(provider, settings)?.key ?? '',
+    door: doorFor(provider, keyValue),
     model: runModel,
     root,
     signal: clock.signal,
     say: (/** @type {string} */ line) => { said.push(line); },
     read: (/** @type {string} */ path) => sampleOf && path === SAMPLE_INPUT ? readFile(sampleOf).then((b) => new Uint8Array(b))
+      : speech && path === args.src ? Promise.resolve(speech)
       : readInput(root, path, verb === 'asr' && path === args.src, clock.signal, provider.speechFormat),
     /* what was asked, kept with a paid run's saved request: asked again from the project to recover it (pendingRuns) */
     about: { verb, args: Object.fromEntries(Object.entries(given).filter(([name]) => name !== 'fresh')), via: provider.id, model: runModel ?? null },
     /* only what was already taken is collected: a run never taken is not started (and paid) from here */
     ...(recoverOnly ? { recoverOnly: true } : {}),
     ...(provider.id === 'openfilm' ? { fresh, openInput: async (/** @type {string} */ path) => {
-      if (!sampleOf || path !== SAMPLE_INPUT) return mediaInput(root, path, { speech: verb === 'asr' && path === args.src, signal: clock.signal });
-      const bytes = new Uint8Array(await readFile(sampleOf));
+      const made = speech && path === args.src ? speech : null;
+      if (!made && (!sampleOf || path !== SAMPLE_INPUT)) return mediaInput(root, path, { speech: verb === 'asr' && path === args.src, signal: clock.signal });
+      const bytes = made ?? new Uint8Array(await readFile(sampleOf));
       return { bytes, size: bytes.byteLength, version: createHash('sha256').update(bytes).digest('hex'), stream: () => new Blob([bytes]).stream() };
     } } : {}),
   };
@@ -450,11 +551,27 @@ export async function runGet(root, verb, given, { via, model, yes = false, ask, 
   /** @type {RunResult | undefined} */
   let result;
   try {
+    /* one made on the person's own computer spends nothing: nothing to confirm */
+    if (verb === 'video' && !yes && !provider.ready) {
+      const words = typeof args.prompt === 'string' ? args.prompt : '';
+      const named = (offered.find((m) => m.id === runModel) ?? offered[0])?.name ?? runModel;
+      const sizes = videoSpec?.sizes ?? [];
+      const requested = typeof args.resolution === 'string' ? args.resolution : undefined;
+      const resolution = sizes.length === 1 ? sizes[0]
+        : requested ?? videoSpec?.defaultResolution ?? (sizes.includes('720p') ? '720p' : undefined);
+      /* A voice-driven clip follows the recording. A reference video can have a different length from the new clip. */
+      const source = typeof args.audio === 'string' ? args.audio
+        : typeof args.video === 'string' && videoSpec?.needs === 'clip' ? args.video : null;
+      const from = source ? await mediaSeconds(root, source) : null;
+      await approve({ kind: 'video', provider: provider.name, ...(named ? { model: named } : {}), seconds: from !== null ? Math.round(from) : Number(args.duration),
+        ...(resolution ? { resolution } : {}),
+        ...(words ? { prompt: words.length > 200 ? `${words.slice(0, 199).trimEnd()}…` : words } : {}) });
+    }
     const ownAudio = audio && provider.id !== 'openfilm';
-    if (RESUMABLE.has(provider.id) || ownAudio) {
+    if (resumable(provider.id, verb) || ownAudio) {
       const identity = { verb, args: { ...args, fresh: undefined }, model: runModel ?? null, inputs: await inputVersions(root, spec, args) };
       const request = mediaTransfer(root, clock.signal)
-        .then((transfer) => transfer?.request(`${provider.id}\0${keyTag(ctx.key)}`, identity, fresh, ctx.about) ?? null);
+        .then((transfer) => transfer?.request(`${provider.id}\0${keyTag(keyValue)}`, identity, fresh, ctx.about) ?? null);
       journal = await (ownAudio ? request : request.catch(() => null));
       if (ownAudio && !journal) throw new GetError('Could not record this audio request in the project. No generation was submitted.');
       if (journal) {
@@ -469,17 +586,10 @@ export async function runGet(root, verb, given, { via, model, yes = false, ask, 
         throw new GetError(`${provider.name} never took this run, so there is nothing to collect and nothing was paid. Make it again to have it.`);
       }
     }
-    if (verb === 'video' && !yes) {
-      const words = typeof args.prompt === 'string' ? args.prompt : '';
-      const named = offered.find((m) => m.id === runModel)?.name ?? runModel;
-      /* a clip that speaks a recording is as long as it; one made from another, about as long as that one */
-      const from = typeof args.audio === 'string' ? await mediaSeconds(root, args.audio) : typeof args.video === 'string' ? await mediaSeconds(root, args.video) : null;
-      await approve({ kind: 'video', provider: provider.name, ...(named ? { model: named } : {}), seconds: from !== null ? Math.round(from) : Number(args.duration),
-        ...(words ? { prompt: words.length > 200 ? `${words.slice(0, 199).trimEnd()}…` : words } : {}) });
-    }
     submittedAudio = audio;
     result = await provider.run(/** @type {Verb} */ (verb), args, ctx);
     const files = await land(root, verb, args, result);
+    if (verb === 'sts') await partTranscript(root, args, files);
     /* how each was made, kept with the project (media-made.mjs): a generated file's name says nothing of it */
     const noted = await noteMade(root, { verb, args, paths: Object.keys(spec.options).filter((name) => spec.options[name].path), via: provider.id, by: provider.name,
       model: runModel, files, index: result.index });
@@ -512,7 +622,7 @@ export async function runGet(root, verb, given, { via, model, yes = false, ask, 
     }
     if (audio && submittedAudio) {
       const reason = e instanceof Error && e.message ? e.message : `${provider.name} did not return audio.`;
-      const recovery = provider.id === 'openfilm' || RESUMABLE.has(provider.id)
+      const recovery = provider.id === 'openfilm' || resumable(provider.id, verb)
         ? 'Collect the original request if available.'
         : 'Check the original request with the provider.';
       throw new GetError(uncertainAudio
@@ -533,6 +643,7 @@ export async function runGet(root, verb, given, { via, model, yes = false, ask, 
  * @param {string} root @returns {Promise<{ verb: string, out: string | null, via: string, created: number }[]>}
  */
 export async function pendingRuns(root) {
+  await servicesReady();
   const transfer = await mediaTransfer(root, new AbortController().signal);
   return (await transfer?.pending() ?? []).map(({ about, created }) => ({
     verb: String(about.verb ?? ''), out: typeof (/** @type {any} */ (about.args))?.out === 'string' ? /** @type {any} */ (about.args).out : null,
@@ -546,6 +657,7 @@ export async function pendingRuns(root) {
  * @param {string} root @param {{ made?: (root: string) => void, signal?: AbortSignal }} [options]
  */
 export async function recoverRuns(root, { made, signal } = {}) {
+  await servicesReady();
   const transfer = await mediaTransfer(root, signal ?? new AbortController().signal);
   const recovered = [], failed = [];
   for (const { about } of await transfer?.pending() ?? []) {
@@ -560,8 +672,13 @@ export async function recoverRuns(root, { made, signal } = {}) {
   return { recovered, failed };
 }
 
-/** The providers that take a job on the person's own key and can be given it back (`resume`) after a restart. */
-const RESUMABLE = new Set(['fal', 'openrouter', 'volcengine']);
+/**
+ * The providers that take a job on the person's own key and can be given it back (`resume`) after a restart: every
+ * run of theirs, or only those named (Google runs only a video in the background, Alibaba Cloud a long transcription).
+ * @type {Map<string, string[] | null>}
+ */
+const RESUMABLE = new Map([['fal', null], ['openrouter', null], ['volcengine', null], ['google', ['video']], ['dashscope', ['asr', 'music', 'sfx']]]);
+const resumable = (/** @type {string} */ id, /** @type {string} */ verb) => RESUMABLE.has(id) && (RESUMABLE.get(id)?.includes(verb) ?? true);
 
 /** A key's short, one-way tag: a record is the key's, without the key written anywhere. @param {string} key */
 const keyTag = (key) => createHash('sha256').update(key).digest('hex').slice(0, 16);
@@ -587,14 +704,18 @@ async function inputVersions(root, spec, args) {
  */
 function madeWith(provider, model, offered, settings, kind, verb) {
   const nameOf = (/** @type {string | undefined} */ id) => offered.find((m) => m.id === id)?.name ?? id;
-  const theirs = /** @type {Record<string, string | null | undefined>} */ (settings.use)[kind];
-  if (theirs === provider.id && modelFor(settings, provider, verb) === model) return null;
-  return `Made by ${provider.name}${model ? ` with ${nameOf(model)}` : ''}, which is not the person's choice for this in Studio's Settings${theirs ? '' : ' (none is chosen)'}: say in your reply which model you used, and why.`;
+  const now = madeNowWith(verb, settings);
+  /* the same model run another way (their own key, or their credits) is still the one it is made with */
+  if (now && !('off' in now) && now.key === keyOf(provider.id, model ?? '')) return null;
+  return `Made by ${provider.name}${model ? ` with ${nameOf(model)}` : ''}, which is not the person's choice for this in Studio's Settings${now && !('off' in now) ? '' : ' (none is chosen)'}: say in your reply which model you used, and why.`;
 }
 
-/** Go on when the person said yes; otherwise say what the agent does now. @param {Spend} spend @param {'allow' | 'deny' | 'timeout' | null} answer */
-function approved(spend, answer) {
+/** Go on when the person said yes; otherwise say what the agent does now. @param {SpendAnswer | null} answer */
+function approved(answer) {
   if (answer === 'allow') return;
+  if (answer && typeof answer === 'object') {
+    throw new GetError(`The person requested changes before generating the video: ${JSON.stringify(answer.feedback)}. This video was not submitted or charged. Revise the settings they asked to change and request confirmation for the new settings by running the revised command without --yes. If their request is unclear or the settings are unavailable, ask them first.`);
+  }
   if (answer === null) {
     throw new GetError('A video clip is expensive, so the person confirms it first, and no Studio page is showing this project to ask them in. Ask the person; once they agree, run the same command again with --yes.');
   }
@@ -622,6 +743,62 @@ function deadline(seconds, outer) {
     clear() { clearTimeout(timer); },
     timedOut: () => fired,
   };
+}
+
+/**
+ * The part of a recording a voice is changed in (`sts`), as it is sent: the sound of `--src` from `--from` to `--to`
+ * (all of it without them), its `--track`th, mixed down to one channel, 16-bit PCM at STS_SPEECH_RATE in a WAV, and
+ * exactly as long as the part, to the sample: what is made of it is as long, so it takes the part's place.
+ * @param {string} root @param {Record<string, unknown>} args @param {AbortSignal} signal
+ */
+async function voicePart(root, args, signal) {
+  const rel = String(args.src);
+  const abs = readable(root, rel);
+  const from = typeof args.from === 'number' ? args.from : 0;
+  const whole = typeof args.to === 'number' ? null : await new Promise((done) => {
+    execFile('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', abs], { timeout: 15_000, windowsHide: true }, (error, out) => {
+      const seconds = Number(String(out).trim());
+      done(!error && seconds > 0 ? seconds : null);
+    });
+  });
+  if (typeof args.to !== 'number' && whole === null) throw usage(`Could not tell how long ${basename(rel)} is: give the part with --from and --to.`);
+  const length = Math.round(((typeof args.to === 'number' ? args.to : /** @type {number} */ (whole)) - from) * 1000) / 1000;
+  if (!(length >= STS_LEAST_S)) throw usage(`${basename(rel)} has less than ${STS_LEAST_S} s of sound from --from ${from}.`);
+  if (length > STS_MOST_S) throw usage(`sts changes at most ${STS_MOST_S / 60} minutes at once (this part is ${Math.round(length / 60)}): give a part of it with --from and --to.`);
+  const track = typeof args.track === 'number' ? args.track : 1;
+  /** @type {Buffer} */
+  const pcm = await new Promise((done, fail) => {
+    execFile('ffmpeg', ['-nostdin', '-v', 'error', ...(from > 0 ? ['-ss', String(from)] : []), '-i', abs, '-t', String(length), '-map', `0:a:${track - 1}`, '-vn',
+      '-ac', '1', '-ar', String(STS_SPEECH_RATE), '-c:a', 'pcm_s16le', '-f', 's16le', 'pipe:1'],
+    { signal, windowsHide: true, encoding: 'buffer', maxBuffer: (STS_MOST_S + 60) * STS_SPEECH_RATE * 2 }, (error, out, stderr) => {
+      if (!error) return done(out);
+      if (/** @type {NodeJS.ErrnoException} */ (error).code === 'ENOENT') return fail(new GetError('Changing a voice needs ffmpeg (macOS: brew install ffmpeg · Debian/Ubuntu: sudo apt install ffmpeg · Windows: winget install ffmpeg).'));
+      if (signal.aborted) return fail(error);
+      fail(new GetError(`Could not read sound ${track} of ${basename(rel)} to change its voice (${String(stderr).trim().split('\n').pop()?.slice(0, 160)}). Check that the file has sound there.`));
+    });
+  });
+  if (!pcm.length) throw new GetError(`${basename(rel)} has no sound from ${from} s on.`);
+  return wav(fitPcm(new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength), Math.round(length * STS_SPEECH_RATE)), STS_SPEECH_RATE);
+}
+
+/**
+ * A changed voice's transcript: the recording's own words of the part it changes, at the same times in it (the words
+ * are said where they were). Nothing when the recording has none.
+ * @param {string} root @param {Record<string, unknown>} args @param {string[]} landed
+ */
+async function partTranscript(root, args, landed) {
+  const made = landed.find((path) => clipKind(path) === 'sound');
+  const read = made ? await readTranscript(root, String(args.src)).catch(() => null) : null;
+  if (!made || !read) return;
+  const fromMs = Math.round((typeof args.from === 'number' ? args.from : 0) * 1000);
+  const toMs = typeof args.to === 'number' ? Math.round(args.to * 1000) : Infinity;
+  const lines = read.lines.filter((l) => l.endMs > fromMs && l.startMs < toMs).map((l) => ({
+    ...l,
+    startMs: Math.max(0, l.startMs - fromMs),
+    endMs: Math.min(toMs, l.endMs) - fromMs,
+    ...(l.marks ? { marks: l.marks.filter((m) => m.startMs >= fromMs && m.startMs < toMs).map((m) => ({ ...m, startMs: m.startMs - fromMs })) } : {}),
+  })).filter((l) => l.endMs > l.startMs);
+  if (lines.length) await writeTranscript(root, made, { lines, ...(read.speaker ? { speaker: read.speaker } : {}), ...(read.cut ? { cut: true } : {}) });
 }
 
 /** A project file for a provider: as it is, or (`speech`) the sound alone, small. @param {string} root @param {string} rel @param {boolean} speech @param {AbortSignal} signal @param {'mp3'} [speechFormat] */
@@ -761,7 +938,7 @@ async function receiptFor(root, verb, args, receipt) {
  */
 async function speechReceipt(root, verb, src, r) {
   const read = await readTranscript(root, src);
-  const transcript = read ? transcriptPath(src) : 'none: the service does not time words; `get asr --src` makes one';
+  const transcript = read ? transcriptPath(src) : 'none: the service does not time words; `openfilm media get asr --src` makes one';
   if (verb === 'tts') return { src, dur: r.dur, voiceId: r.voiceId ?? r.voice, skip: r.skip, note: r.note, transcript };
   const text = read ? read.lines.map((l) => l.text).join(' ') : typeof r.text === 'string' ? r.text : '';
   return { src, dur: r.dur, text: text.slice(0, 400), ...(text.length > 400 ? { textOmitted: text.length - 400 } : {}), skip: r.skip, note: r.note, transcript };
@@ -812,10 +989,11 @@ export async function catalog(only, { web = false } = {}) {
 
 /**
  * One question answered by the person's agent's own model, with no chat (an app with a chat, studio-process.mjs):
- * its words, whole. Throws `code: 'no-agent'` when no agent is ready.
+ * its words, whole. `light`: quick work (translating), at the model's lightest thinking unless `model` names an effort.
+ * Throws `code: 'no-agent'` when no agent is ready.
  * @typedef {{ agent: string, options: Record<string, string | number | boolean> }} WritingModel
  * @typedef {{ mimeType: string, data: string }} WritingImage
- * @typedef {(text: string, signal?: AbortSignal, model?: WritingModel, images?: WritingImage[], onText?: (piece: string) => void) => Promise<string>} AskAgent
+ * @typedef {(text: string, signal?: AbortSignal, model?: WritingModel, images?: WritingImage[], onText?: (piece: string) => void, how?: { light?: boolean }) => Promise<string>} AskAgent
  */
 
 /** The JSON in an agent's answer: all of it, or from its first `{` to its last `}` when the agent wrapped it in words. */
@@ -831,31 +1009,57 @@ const jsonIn = (/** @type {string} */ answer) => {
  * @param {string} root @param {{ askAgent?: AskAgent | null }} [options] @returns {Promise<TranslateLines | null>}
  */
 export async function subtitleTranslator(root, { askAgent = null } = {}) {
+  await servicesReady();
+  /* translating turned off in Settings › Services (None): nothing translates */
+  if ((await providerSettings()).translateOff) return null;
   const byProvider = await providerTranslator(root);
   if (!askAgent) return byProvider;
+  /* the agent, model and thinking chosen in Settings › Services › Translate; none: the agent the chat is on, thinking
+     at its lightest (translating needs no thinking, and it is most of the wait) */
+  const chosen = (await providerSettings()).translateWith ?? undefined;
+  /** @param {string[]} lines @param {string} language @param {'subtitles' | 'text'} kind @param {AbortSignal | undefined} signal */
+  const translate = async (lines, language, kind, signal) => {
+    const ask = translationAsk(lines, language, kind);
+    const answer = await askAgent(`${ask.system}\n\n${ask.user}`, signal, chosen, undefined, undefined, { light: true });
+    return translatedLines(jsonIn(answer), ask.count);
+  };
   return async (job) => {
-    const ask = translationAsk(job.lines, job.language);
-    let answer;
+    const kind = /** @type {{ kind?: 'subtitles' | 'text' }} */ (job).kind ?? 'subtitles';
+    const lines = job.lines;
+    let out;
     try {
-      answer = await askAgent(`${ask.system}\n\n${ask.user}`, job.signal);
+      out = await translate(lines, job.language, kind, job.signal);
     } catch (e) {
       if (/** @type {{ code?: unknown }} */ (e)?.code !== 'no-agent') throw e;
       if (byProvider) return byProvider(job);
       throw Object.assign(new Error('No agent is connected to translate the subtitles.'), { code: 'not-connected' });
     }
-    return translatedLines(jsonIn(answer), ask.count);
+    /* a post's words in several languages: a line given back as it was is asked again with its like, apart (a model
+       not thinking first kept an English sentence among Chinese ones as it was, 2026-12-02; alone it translated it) */
+    const same = kind === 'text' && lines.length > 1 ? out.flatMap((line, i) => (line === String(lines[i]).trim() && wordy(String(lines[i])) ? [i] : [])) : [];
+    if (same.length && same.length < lines.length) {
+      const again = await translate(same.map((i) => lines[i]), job.language, kind, job.signal).catch(() => null);
+      if (again) same.forEach((i, k) => { out[i] = again[k] ?? out[i]; });
+    }
+    return out;
   };
 }
+
+/** Words enough that coming back the same is not a name or a word kept as it is: three words, or six letters of CJK. */
+const wordy = (/** @type {string} */ line) => {
+  const plain = line.replace(/`[^`]*`|\]\([^)]*\)|https?:\/\/\S+/g, ' ');
+  return (plain.match(/\p{L}{2,}/gu) ?? []).length >= 3 || (plain.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu) ?? []).length >= 6;
+};
 
 /** Subtitle translation through the provider chosen for `translate`; null when none can. @param {string} root */
 async function providerTranslator(root) {
   const settings = await providerSettings();
   const provider = await chooseProvider('translate', { settings });
   if (!provider) return null;
-  const key = providerKey(provider, settings)?.key ?? '';
+  const door = doorFor(provider, providerKey(provider, settings)?.key);
   return async ({ signal = new AbortController().signal, ...job }) => {
     const result = await provider.run('translate', job, {
-      key, model: modelFor(settings, provider, 'translate'), root, signal, say: () => {}, read: (path) => readInput(root, path, false, signal),
+      door, model: chosenModel(settings, provider, 'translate'), root, signal, say: () => {}, read: (path) => readInput(root, path, false, signal),
     }).catch((e) => {
       /* the person asked for it in Studio: said to them, with where to top it up */
       if (e?.code === 'balance' && e.limit) throw new Error(`The ${provider.name} key reached the spending limit set on it. Raise or remove that limit at ${provider.keysUrl}, or use another key, then try again.`);
@@ -871,9 +1075,10 @@ async function providerTranslator(root) {
 /**
  * Transcription for Studio's "make subtitles" (captions.mjs): `get asr` for one source, through the provider chosen for
  * it. The person asked for it in Studio, so it asks nothing more. Throws `code: 'not-connected'` when nothing can.
- * @returns {Promise<import('./captions.mjs').Transcribe>}
+ * @returns {Promise<Transcribe>}
  */
 export async function subtitleTranscriber() {
+  await servicesReady();
   return async (root, src, signal) => {
     if (!(await chooseProvider('asr', { settings: await providerSettings() }).catch(() => null))) {
       throw Object.assign(new Error(notConnected(['asr'])), { code: 'not-connected' });
@@ -893,18 +1098,18 @@ export async function subtitleTranscriber() {
  * @param {{ emit: (root: string, event: AskEvent) => void, roots: () => string[] }} pages
  */
 export function createAsks(pages) {
-  /** @type {Map<string, { root: string, event: { type: 'ask', ask: Spend & { id: string } }, settle: (answer: 'allow' | 'deny' | 'timeout') => void }>} */
+  /** @type {Map<string, { root: string, event: { type: 'ask', ask: Spend & { id: string } }, settle: (answer: SpendAnswer) => void }>} */
   const waiting = new Map();
   const real = (/** @type {string} */ path) => { try { return realpathSync(path); } catch { return resolve(path); } };
   return {
-    /** @param {string} root @param {Spend} spend @param {AbortSignal} [signal] @returns {Promise<'allow' | 'deny' | 'timeout' | null>} */
+    /** @param {string} root @param {Spend} spend @param {AbortSignal} [signal] @returns {Promise<SpendAnswer | null>} */
     ask(root, spend, signal) {
       const shown = pages.roots().find((r) => real(r) === real(root));
       if (!shown) return Promise.resolve(null);
       const id = randomUUID();
       const event = /** @type {const} */ ({ type: 'ask', ask: { id, ...spend } });
       return new Promise((done) => {
-        const settle = (/** @type {'allow' | 'deny' | 'timeout'} */ answer) => {
+        const settle = (/** @type {SpendAnswer} */ answer) => {
           clearTimeout(timer);
           signal?.removeEventListener('abort', cancel);
           waiting.delete(id);
@@ -919,10 +1124,10 @@ export function createAsks(pages) {
         pages.emit(shown, event);
       });
     },
-    /** The person's answer from a page; false when nothing waits for it (answered elsewhere, or too late). @param {string} id @param {boolean} allow */
-    answer(id, allow) {
+    /** The person's answer from a page. @param {string} id @param {boolean} allow @param {string} [feedback] */
+    answer(id, allow, feedback) {
       const one = waiting.get(id);
-      one?.settle(allow ? 'allow' : 'deny');
+      one?.settle(feedback ? { feedback } : allow ? 'allow' : 'deny');
       return Boolean(one);
     },
     /** Tell the pages showing the project (none showing it: nobody is told). @param {string} root @param {Notice} notice */
@@ -937,6 +1142,31 @@ export function createAsks(pages) {
   };
 }
 
+/**
+ * What a run would cost before it runs (a page's Make button): with the person's OpenFilm credits, the service's quote
+ * (the most it holds; `settles`: settled to what it made afterwards); with their own key, who bills them; on this
+ * computer or with a service that needs no key, nothing. `pays: null`: nothing can run it now.
+ * @param {string} verb @param {Record<string, unknown>} args @param {{ via?: string, model?: string }} [options]
+ * @returns {Promise<{ pays: 'credits', credits?: number, settles?: boolean } | { pays: 'key', by: string } | { pays: 'free' } | { pays: null }>}
+ */
+export async function quoteGet(verb, args, { via, model } = {}) {
+  await servicesReady();
+  const settings = await providerSettings();
+  if (model !== undefined && via === undefined) {
+    const byKey = runOfKey(verb, model, settings);
+    if (byKey?.via) { via = byKey.via; model = byKey.model || undefined; }
+  }
+  const provider = await chooseProvider(/** @type {Verb} */ (verb), { via: via ?? null, settings }).catch(() => null);
+  if (!provider) return { pays: null };
+  const key = providerKey(provider, settings);
+  if (provider.quote) {
+    const signal = AbortSignal.timeout(8000);
+    const quote = await provider.quote(/** @type {Verb} */ (verb), args, { door: doorFor(provider, key?.key), model: model ?? chosenModel(settings, provider, verb), root: '', signal, say: () => {}, read: async () => new Uint8Array() }).catch(() => null);
+    return quote ? { pays: 'credits', credits: quote.credits, settles: quote.settles } : { pays: 'credits' };
+  }
+  return provider.ready || (provider.keyless && !key?.key) ? { pays: 'free' } : { pays: 'key', by: provider.name };
+}
+
 /* ── the route ───────────────────────────────────────────────────────────── */
 
 /**
@@ -946,20 +1176,33 @@ export function createAsks(pages) {
  *   POST /api/get           { folder, verb, args, via?, model?, yes? } → { ok: true, text } once it is done, or
  *                           { ok: false, code, text, reason? }: code 2, not a project or a wrong command; 1, it did not run
  *                           (`reason` 'balance': the service's account had too little left)
- *   POST /api/get/asks/:id  { allow } → { answered }: the person's answer to a question about spending
+ *   POST /api/get/asks/:id  { allow, feedback? } → { answered }: the person's answer to a question about spending
+ *   POST /api/get/quote     { verb, args, via?, model? } → what that run would cost now (quoteGet)
  *   POST /api/get/library   { verb, args } → { code, lines }: a search of OpenFilm's own library (src/library-search.mjs),
  *                           answered with the library and its model kept loaded here, so it takes milliseconds
  * @param {Req} req @param {Res} res @param {string[]} parts the path after /api/get @param {ReturnType<typeof createAsks>} asks
  * @param {(root: string) => void} [made] told once how the files a run landed were made is on record (media-made.mjs)
  */
 export async function getRoute(req, res, parts, asks, made) {
+  await servicesReady();
   if (!parts.length && req.method === 'GET') {
     const query = new URL(req.url ?? '', 'http://studio').searchParams;
     return json(res, 200, await catalog(query.get('verb') ?? undefined, { web: query.get('web') === '1' }));
   }
   if (parts[0] === 'asks' && parts[1] && req.method === 'POST') {
-    const { allow } = /** @type {{ allow?: unknown }} */ (await readJson(req));
-    return json(res, 200, { answered: asks.answer(parts[1], allow === true) });
+    const { allow, feedback } = /** @type {{ allow?: unknown, feedback?: unknown }} */ (await readJson(req));
+    if (feedback !== undefined && (typeof feedback !== 'string' || !feedback.trim() || feedback.length > 1000)) {
+      throw new HttpError(400, 'Feedback must be between 1 and 1,000 characters.');
+    }
+    return json(res, 200, { answered: asks.answer(parts[1], allow === true, feedback?.trim()) });
+  }
+  if (parts[0] === 'quote' && parts.length === 1 && req.method === 'POST') {
+    const body = /** @type {{ verb?: unknown, args?: unknown, via?: unknown, model?: unknown }} */ (await readJson(req));
+    const args = body.args && typeof body.args === 'object' && !Array.isArray(body.args) ? /** @type {Record<string, unknown>} */ (body.args) : {};
+    return json(res, 200, await quoteGet(String(body.verb ?? ''), args, {
+      ...(typeof body.via === 'string' && body.via ? { via: body.via } : {}),
+      ...(typeof body.model === 'string' && body.model ? { model: body.model } : {}),
+    }));
   }
   if (parts[0] === 'library' && parts.length === 1 && req.method === 'POST') {
     const { verb, args } = /** @type {{ verb?: unknown, args?: unknown }} */ (await readJson(req));
@@ -972,7 +1215,7 @@ export async function getRoute(req, res, parts, asks, made) {
   if ((parts[0] === 'pending' || parts[0] === 'recover') && parts.length === 1 && req.method === 'POST') {
     const folder = /** @type {{ folder?: unknown }} */ (await readJson(req) ?? {}).folder;
     const root = resolve(String(folder ?? ''));
-    if (!(await stat(join(root, FILM_FILE)).catch(() => null))?.isFile()) throw new HttpError(400, 'folder: a project');
+    if (!isProjectFolder(root)) throw new HttpError(400, 'folder: a project');
     return json(res, 200, parts[0] === 'pending' ? { runs: await pendingRuns(root) } : await recoverRuns(root, made ? { made } : {}));
   }
   if (parts.length || req.method !== 'POST') throw new HttpError(404, 'no such API');
@@ -982,7 +1225,8 @@ export async function getRoute(req, res, parts, asks, made) {
   res.once('close', () => { if (!res.writableEnded) controller.abort(); });
   try {
     const root = resolve(String(body.folder ?? ''));
-    if (!(await stat(join(root, FILM_FILE)).catch(() => null))?.isFile()) throw usage(`${root} is not a project; \`openfilm open\` makes one`);
+    /* a project, film or none (src/project-folder.mjs): media is made for one with no film yet too */
+    if (!isProjectFolder(root)) throw usage(`${root} is not a project; \`openfilm open\` makes one`);
     const given = body.args && typeof body.args === 'object' && !Array.isArray(body.args) ? /** @type {Record<string, unknown>} */ (body.args) : {};
     const text = await runGet(root, String(body.verb ?? ''), given, {
       ...(typeof body.via === 'string' && body.via ? { via: body.via } : {}),

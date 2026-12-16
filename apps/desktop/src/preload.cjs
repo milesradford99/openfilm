@@ -4,7 +4,7 @@
  * a file on the disk, the window, updates. Every call goes through the main process, which checks it comes from this
  * page's own frame.
  */
-const { contextBridge, ipcRenderer, webUtils } = require('electron');
+const { contextBridge, ipcRenderer, webFrame, webUtils } = require('electron');
 
 /** A listener for one of the main process's messages; returns how to stop listening. */
 const on = (channel) => (listener) => {
@@ -15,6 +15,16 @@ const on = (channel) => (listener) => {
 };
 const invoke = (channel) => (opts) => ipcRenderer.invoke(channel, opts);
 
+/* this page's own window, when it shows one workbench of a project's alone (src/workbench-windows.mjs): told by the
+   app as it made the page, so it is known before Studio's modules run */
+const ownWindow = (() => {
+  const arg = (process.argv ?? []).find((a) => a.startsWith('--openfilm-window='));
+  try {
+    const told = arg ? JSON.parse(decodeURIComponent(arg.slice('--openfilm-window='.length))) : null;
+    return told && typeof told.projectId === 'string' && typeof told.workbench === 'string' ? { projectId: told.projectId, workbench: told.workbench } : null;
+  } catch { return null; }
+})();
+
 contextBridge.exposeInMainWorld('openfilmNative', {
   platform: process.platform,
   /* the app: its flavour and version, the layout it kept, ffmpeg and updates as they are */
@@ -23,15 +33,31 @@ contextBridge.exposeInMainWorld('openfilmNative', {
   revealPath: (path) => ipcRenderer.invoke('desktop:reveal', String(path)),
   /* a folder the person picks (Studio's "Open…" on its Projects list, the export's "Save to"): its path, or null */
   pickFolder: (options) => ipcRenderer.invoke('desktop:pick-folder', options ?? null),
+  /* files the person picks (the media pane's Import): their paths, none when cancelled */
+  pickFiles: (options) => ipcRenderer.invoke('desktop:pick-files', options ?? null),
   /* part of the window as a JPEG (base64), for a reference's picture: null when it could not be taken */
-  capture: (rect) => ipcRenderer.invoke('desktop:capture', rect),
+  capture: (rect, how) => ipcRenderer.invoke('desktop:capture', rect, how),
 
   /* the window's tabs (tabs.mjs), drawn by the page in Studio's top bar */
+  conversations: {
+    list: (projectId) => ipcRenderer.invoke('desktop:conversations:list', { projectId }),
+    listMany: (projectIds) => ipcRenderer.invoke('desktop:conversations:list-many', { projectIds }),
+    /* `message`: a new conversation's first message, sent by its chat as it opens (one begun where no project was open) */
+    open: (projectId, sessionId, message) => ipcRenderer.invoke('desktop:conversations:open', { projectId, sessionId, ...(message ? { message } : {}) }),
+    switching: () => ipcRenderer.send('desktop:conversations:switching'),
+    onSelect: on('desktop:conversations:select'),
+    edit: (projectId, sessionId, edit) => ipcRenderer.invoke('desktop:conversations:edit', { projectId, sessionId, edit }),
+    onEdit: on('desktop:conversations:edit'),
+    /* the project's conversations as its chat has them now (null: its chat is gone), for the other tabs' sidebars */
+    publish: (projectId, list) => ipcRenderer.send('desktop:conversations:publish', { projectId, list }),
+    onChanged: on('desktop:conversations:changed'),
+  },
   tabs: {
     list: () => ipcRenderer.invoke('desktop:tabs:list'),
-    onChange: on('desktop:tabs'),
+    onChange: (listener) => on('desktop:tabs')(({ tabs, offSidebar }) => listener(tabs, offSidebar)),
     show: (id) => ipcRenderer.invoke('desktop:tabs:show', { id }),
     close: (id) => ipcRenderer.invoke('desktop:tabs:close', { id }),
+    removeFromSidebar: (projectId) => ipcRenderer.invoke('desktop:tabs:remove-from-sidebar', { projectId }),
     open: (projectId) => ipcRenderer.invoke('desktop:tabs:new', { projectId }),
     move: (id, index) => ipcRenderer.invoke('desktop:tabs:move', { id, index }),
     report: (state) => ipcRenderer.invoke('desktop:tabs:report', state ?? {}),
@@ -40,6 +66,30 @@ contextBridge.exposeInMainWorld('openfilmNative', {
     openRequest: (to) => ipcRenderer.invoke('desktop:tabs:open', { to }),
     onPick: on('desktop:tabs:pick'),
     onCovered: on('desktop:tabs:covered'),
+    /* projects deleted (in any page, or their folders gone): every page's Projects list leaves them out at once */
+    onGone: on('desktop:projects:gone'),
+  },
+
+  /* the editors in windows of their own (workbench-windows.mjs): this page's own (null: the main window's page), those
+     open, one taken out of the main window (`at`: where its tab was dropped, in the screen's px) or brought to the
+     front, and what goes between an editor's window and its project's chat in the main window */
+  window: ownWindow,
+  windows: {
+    list: () => ipcRenderer.invoke('desktop:windows:list'),
+    onChange: on('desktop:windows'),
+    open: (request) => ipcRenderer.invoke('desktop:windows:open', request ?? {}),
+    show: (projectId, workbench) => ipcRenderer.invoke('desktop:windows:show', { projectId, workbench }),
+    dock: () => ipcRenderer.invoke('desktop:windows:dock'),
+    raise: () => ipcRenderer.invoke('desktop:windows:raise'),
+    title: (text) => ipcRenderer.send('desktop:windows:title', String(text)),
+    /* an editor's window: what it points at, to the chat; a link another workbench shows, to the main window */
+    toChat: (kind, value) => ipcRenderer.send('desktop:windows:to-chat', { kind, value }),
+    toMain: (command) => ipcRenderer.send('desktop:windows:to-main', { command }),
+    /* the main window's page: what its editors' windows point at; what the chat points at, to them */
+    onFromWindow: on('desktop:windows:from'),
+    toWindows: (kind, value) => ipcRenderer.send('desktop:windows:to-studio', { kind, value }),
+    /* either: what is for its Studio (the chat's, through the app; a command) */
+    onToStudio: on('desktop:windows:studio'),
   },
 
   /* the roster (agent-roster.mjs): Settings → Agents and the chat's menu */
@@ -79,9 +129,10 @@ contextBridge.exposeInMainWorld('openfilmNative', {
   /* the connectors: signed in here once for every agent (connectors.mjs) */
   connectors: {
     list: () => ipcRenderer.invoke('desktop:connectors:list'),
-    connect: (id) => ipcRenderer.invoke('desktop:connectors:connect', { id }),
+    connect: (id, values) => ipcRenderer.invoke('desktop:connectors:connect', { id, ...(values ? { values } : {}) }),
     cancel: (id) => ipcRenderer.invoke('desktop:connectors:cancel', { id }),
     disconnect: (id) => ipcRenderer.invoke('desktop:connectors:disconnect', { id }),
+    add: (url, title, key) => ipcRenderer.invoke('desktop:connectors:add', { url, ...(title ? { title } : {}), ...(key ? { key: true } : {}) }),
     onChange: on('desktop:connectors'),
   },
   /* the agents' turns (local-agents-ipc.mjs) */
@@ -94,7 +145,7 @@ contextBridge.exposeInMainWorld('openfilmNative', {
     prompt: (key, text, meta, images) => invoke('desktop:local-agents:prompt')({ key, text, meta, images }),
     running: () => ipcRenderer.invoke('desktop:local-agents:running'),
     ack: (key, turnId) => invoke('desktop:local-agents:ack')({ key, turnId }),
-    steer: (key, text, images) => invoke('desktop:local-agents:steer')({ key, text, images }),
+    steer: (key, text, images, turnId) => invoke('desktop:local-agents:steer')({ key, text, images, turnId }),
     adopt: (key, turnId, meta) => invoke('desktop:local-agents:adopt')({ key, turnId, meta }),
     cancel: (key, turnId) => invoke('desktop:local-agents:cancel')({ key, turnId }),
     setOption: (key, configId, value) => invoke('desktop:local-agents:set-option')({ key, configId, value }),
@@ -104,10 +155,11 @@ contextBridge.exposeInMainWorld('openfilmNative', {
     onEvent: on('desktop:local-agents:event'),
   },
 
-  /* the chat's record of a project (chat-store.mjs): conversations, finished turns (.film/chat), each turn's log (.film/logs) */
+  /* the chat's record of a project (chat-store.mjs): conversations, finished turns (.openfilm/chat), each turn's log (.openfilm/logs) */
   chat: {
     load: (project) => ipcRenderer.invoke('desktop:chat:load', { project }),
     saveSessions: (project, sessions, last) => ipcRenderer.invoke('desktop:chat:sessions', { project, sessions, last }),
+    deleteSession: (project, sessionId) => ipcRenderer.invoke('desktop:chat:delete', { project, sessionId }),
     saveTurn: (project, turn, items) => ipcRenderer.invoke('desktop:chat:turn', { project, turn, items }),
     log: (project, turnId, since) => ipcRenderer.invoke('desktop:chat:log', { project, turnId, since }),
     reveal: (project, turnId) => ipcRenderer.invoke('desktop:chat:reveal', { project, turnId }),
@@ -115,8 +167,8 @@ contextBridge.exposeInMainWorld('openfilmNative', {
     saveAttachment: (project, name, bytes) => ipcRenderer.invoke('desktop:chat:attachment', { project, name, bytes }),
     describePaths: (paths) => ipcRenderer.invoke('desktop:chat:paths', { paths }),
     unsaved: (project, except) => ipcRenderer.invoke('desktop:chat:unsaved', { project, except }),
-    snapshot: (project, turnId, recover) => ipcRenderer.invoke('desktop:chat:snapshot', { project, turnId, recover }),
-    changes: (project, turnId) => ipcRenderer.invoke('desktop:chat:changes', { project, turnId }),
+    snapshot: (project, turnId, recover, session) => ipcRenderer.invoke('desktop:chat:snapshot', { project, turnId, recover, session }),
+    changes: (project, turnId, by) => ipcRenderer.invoke('desktop:chat:changes', { project, turnId, agent: by?.agent, session: by?.session }),
     undo: (project, turnId) => ipcRenderer.invoke('desktop:chat:undo', { project, turnId }),
   },
   /* the composer's Skills button (skills-ipc.mjs) */
@@ -139,6 +191,31 @@ contextBridge.exposeInMainWorld('openfilmNative', {
     set: (next) => ipcRenderer.invoke('desktop:prefs:set', next),
     onChange: on('desktop:prefs'),
   },
+  /* the browser (browser.mjs): the tabs of this page's project, drawn by its Browser workbench, which says where in
+     the window the tab in front goes (`place`: null, nowhere). Every address and title comes from the app's own
+     reading of the tab. */
+  browser: {
+    state: () => ipcRenderer.invoke('desktop:browser:state'),
+    onState: on('desktop:browser'),
+    onFocusAddress: on('desktop:browser:focus-address'),
+    open: (text) => ipcRenderer.invoke('desktop:browser:open', { text: typeof text === 'string' ? text : null }),
+    go: (id, text) => ipcRenderer.invoke('desktop:browser:go', { id, text: String(text) }),
+    close: (id) => ipcRenderer.invoke('desktop:browser:close', { id }),
+    select: (id) => ipcRenderer.invoke('desktop:browser:select', { id }),
+    back: (id) => ipcRenderer.invoke('desktop:browser:back', { id }),
+    forward: (id) => ipcRenderer.invoke('desktop:browser:forward', { id }),
+    reload: (id) => ipcRenderer.invoke('desktop:browser:reload', { id }),
+    stop: (id) => ipcRenderer.invoke('desktop:browser:stop', { id }),
+    focus: () => ipcRenderer.invoke('desktop:browser:focus'),
+    place: (bounds) => ipcRenderer.invoke('desktop:browser:place', { bounds: bounds ?? null }),
+    /* the page a tab shows bookmarked, or no longer (`on` false); a bookmark taken out by its address */
+    bookmark: (id, on = true) => ipcRenderer.invoke('desktop:browser:bookmark', { id, on: on !== false }),
+    unbookmark: (url) => ipcRenderer.invoke('desktop:browser:unbookmark', { url: String(url) }),
+    /* the person takes a tab an agent drives over (`held` false: hands it back) */
+    takeOver: (id, held = true) => ipcRenderer.invoke('desktop:browser:take-over', { id, held: held !== false }),
+    /* an agent drives a tab of this page's project: the Browser workbench is to be shown ({ projectId }) */
+    onShow: on('desktop:browser:show'),
+  },
   /* the chat's column as the person left it, kept for the next launch */
   saveLayout: (layout) => ipcRenderer.send('desktop:layout', { chatOpen: layout?.chatOpen === true, chatWidth: Number(layout?.chatWidth) }),
   /* the page's theme, for the window behind it and the system's menus and dialogs */
@@ -146,6 +223,9 @@ contextBridge.exposeInMainWorld('openfilmNative', {
   /* the page's language, for what the app shows before a page is up */
   setLanguage: (language) => ipcRenderer.send('desktop:language', String(language)),
   onFullScreen: on('desktop:full-screen'),
+  /* the page's zoom (View → Zoom In / Out); told to the window when it changes, whose buttons follow the top bar */
+  zoomFactor: () => webFrame.getZoomFactor(),
+  zoomed: () => ipcRenderer.send('desktop:zoom'),
   /* View → Chat in the app's menu */
   onToggleChat: on('desktop:toggle-chat'),
   /* Native Settings menu and Cmd/Ctrl+,; no renderer can invoke a privileged action here. */

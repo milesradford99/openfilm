@@ -29,6 +29,7 @@ import type { Balance } from '@/lib/balance';
 import { chatTurns, putChatTurn, type SavedTurn } from '@/lib/chat-store';
 import { withConversationSoFar } from '@/lib/conversation-so-far';
 import { app } from '../app-bridge';
+import { withLocalReferences } from '../studio-refs';
 import { translate } from '@/i18n';
 import { isEmptyBackgroundTurn, opensUnprompted } from '@/lib/unprompted';
 import { baseName, titleFile } from '@/lib/step-file';
@@ -807,6 +808,8 @@ export async function runLocalAgentTurn({
   projectId,
   conversation,
   resume = null,
+  renewForSources = false,
+  localSources,
   agent,
   cwd,
   text,
@@ -825,6 +828,9 @@ export async function runLocalAgentTurn({
   conversation: string;
   /** the agent's own id of this conversation, from a turn before (ProjectSessionItem.agentSessions) */
   resume?: string | null;
+  /** Refresh legacy Codex instructions, carrying recent history into the replacement session. */
+  renewForSources?: boolean;
+  localSources?: string;
   agent: LocalAgentId;
   cwd: string;
   text: string;
@@ -851,11 +857,12 @@ export async function runLocalAgentTurn({
 
   const sessionKey = `${projectId}:${conversation}:${agent}`;
   let session = sessions.get(sessionKey);
-  if (!session || session.cwd !== cwd) {
-    const started = await bridge.start(agent, cwd, resume, meta);
+  if (!session || session.cwd !== cwd || renewForSources) {
+    const started = await bridge.start(agent, cwd, renewForSources ? null : resume, meta);
     if (!started.ok) {
       throw Object.assign(new Error(started.error), { code: started.code, install: started.install });
     }
+    if (renewForSources && session && session.key !== started.key) await bridge.close(session.key).catch(() => {});
     session = { key: started.key, agent, cwd, info: started.info, projectId, conversation };
     sessions.set(sessionKey, session);
     tellContext();
@@ -869,7 +876,7 @@ export async function runLocalAgentTurn({
         throw new Error(translate('composer.recoveryUnavailable'));
       }
       if (!meta?.handoff) text = withConversationSoFar(loadLocalAgentTurns(projectId, conversation).filter((x) => x.turn.id !== turn.turnId), text);
-      turn.notice('agent.sessionNotResumed');
+      turn.notice(renewForSources ? 'agent.localSourcesReady' : 'agent.sessionNotResumed');
     }
     onSessionInfo?.(started.info);
   }
@@ -913,10 +920,10 @@ export async function runLocalAgentTurn({
     onOptions?.(live.info.configOptions);
     if (isStopped?.()) return { stopReason: 'cancelled', lastTurnId: turn.turnId };
 
-    /* where it is and how to work (the project, the `openfilm` manual, Studio already open) it was told when the
-       session started (apps/desktop src/agents.mjs INSTRUCTIONS): the message goes as the person wrote it */
+    /* where it is and how to work, the skills given and what changed since, the app tells it with the message (apps/desktop
+       src/agent-context.mjs): the message goes as the person wrote it */
     onDispatch?.();
-    const r = await bridge.prompt(key, text, meta, images?.length ? images : undefined);
+    const r = await bridge.prompt(key, withLocalReferences(text, localSources), meta, images?.length ? images : undefined);
     /* The answer to the prompt can overtake its last updates (the closing words of its reply): stop
        listening only once they have stopped coming, or the saved reply ends mid-sentence. */
     if (!last().interrupted) await drain(last());
@@ -957,7 +964,7 @@ export async function steerLocalAgentTurn(fromTurnId: string, next: LocalAgentTu
   const key = [...turnByKey].find(([, t]) => t.turnId === fromTurnId)?.[0];
   if (!bridge?.steer || !key) return false;
   turns.set(next.turnId, next);
-  const r = await bridge.steer(key, text, images?.length ? images : undefined).catch(() => null);
+  const r = await bridge.steer(key, text, images?.length ? images : undefined, next.turnId).catch(() => null);
   const from = turnByKey.get(key);
   if (!r?.ok || !from || from.turnId !== fromTurnId) return false;
   await drain(from, 150, 1000);
@@ -1099,7 +1106,7 @@ export async function answerLocalAgentQuestion(turnId: string, answers: Record<s
 
 /* ── The record ──
    These turns are not stored on the server, so their text and process are saved with the project
-   (lib/chat-store.ts: the project's .film/chat) and put back in the conversation when the project
+   (lib/chat-store.ts: the project's .openfilm/chat) and put back in the conversation when the project
    reopens. Only finished turns are saved. */
 
 type SavedLocalTurn = SavedTurn;
@@ -1240,6 +1247,24 @@ export function useRunningLocalTurns(): RunningLocalTurn[] {
     () => runningSnapshot,
     () => runningSnapshot,
   );
+}
+
+/**
+ * The conversations of these running turns that wait on the person: a permission or a question asked of them. Told
+ * again only when that changes (each turn's store also changes with every word streamed).
+ */
+export function useWaitingLocalTurns(list: readonly RunningLocalTurn[]): ReadonlySet<string> {
+  const read = React.useCallback(() => list
+    .filter((r) => { const state = localAgentTurn(r.id)?.state; return Boolean(state?.permission || state?.question); })
+    .map((r) => r.sessionId).sort().join('\n'), [list]);
+  const [key, setKey] = React.useState(read);
+  React.useEffect(() => {
+    const check = () => setKey(read());
+    check();
+    const stops = list.map((r) => localAgentTurn(r.id)?.store.subscribe(check));
+    return () => { for (const stop of stops) stop?.(); };
+  }, [list, read]);
+  return React.useMemo(() => new Set(key ? key.split('\n') : []), [key]);
 }
 
 /* A turn ended: subscribers can notify the person */

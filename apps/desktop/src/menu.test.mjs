@@ -88,7 +88,7 @@ test('every language names every item, Electron\'s role items too, on macOS and 
     assert.deepEqual(Object.keys(words).sort(), keys, language);
     for (const key of keys) assert.ok(words[key].trim(), `${language} ${key}`);
     const named = new Map(Object.entries(words).map(([key, text]) => [text.replaceAll('{name}', 'OpenFilm'), key]));
-    for (const platform of ['darwin', 'win32']) {
+    for (const platform of ['darwin', 'win32', 'linux']) {
       const template = build(language, platform);
       if (platform === 'darwin') assert.equal(template[0].label, 'OpenFilm');
       for (const item of shown(platform === 'darwin' ? template.slice(1) : template).concat(platform === 'darwin' ? shown(template[0].submenu) : [])) {
@@ -134,4 +134,13 @@ test('the update dialogs have every line in every language', async () => {
     ['업데이트 확인', '아직 재시작할 수 없습니다', UPDATE_DIALOG_WORDS.ko.errors['agent-busy'], ['확인']],
     ['Buscar actualizaciones', 'No se pudo buscar actualizaciones', `${UPDATE_DIALOG_WORDS.es.errors.offline} OpenFilm también lo volverá a intentar por sí solo.`, ['Aceptar']],
   ]);
+});
+
+test('Windows and Linux quit from File with Ctrl+Q, as a Mac does from the app menu', () => {
+  for (const platform of ['win32', 'linux']) {
+    const file = build('zh-CN', platform)[0];
+    const quit = file.submenu.at(-1);
+    assert.deepEqual([quit.role, quit.label, quit.accelerator], ['quit', '退出 OpenFilm', 'Ctrl+Q'], platform);
+  }
+  assert.ok(!build('en', 'darwin')[1].submenu.some((item) => item.role === 'quit'), 'a Mac quits from the app menu');
 });

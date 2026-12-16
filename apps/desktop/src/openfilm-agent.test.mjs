@@ -21,7 +21,7 @@ function setup(dataDir = mkdtempSync(join(tmpdir(), 'of-account-agent-'))) {
   let renewed = 0;
   let answer = () => Response.json(catalog);
   const agent = createOpenFilmAgent({ dataDir, readAccount: async () => ({ ...account }),
-    signIn: async () => { calls.push('sign-in'); account.signingIn = true; },
+    signIn: async (options) => { calls.push(options?.add ? 'add-account' : 'sign-in'); account.signingIn = true; },
     cancelSignIn: async () => { account.signingIn = false; },
     signOut: async () => { account.key = null; account.email = null; account.signingIn = false; calls.push('sign-out'); },
     closeSessions: () => { closed++; }, onChange: () => { updates++; },
@@ -65,12 +65,13 @@ test('account switches and signing out in Services invalidate agent sessions and
   const revision = s.agent.state().configurationRevision;
   Object.assign(s.account, { key: 'ofk-second', email: 'second@example.com' });
   await s.agent.refresh();
-  assert.equal(s.closed(), 1);
+  assert.deepEqual([s.renewed(), s.closed()], [1, 0], 'switched: a turn under way ends on its account, the next message is on the new one');
   assert.ok(s.agent.state().configurationRevision > revision);
   assert.equal((await s.agent.harness()).env.OPENFILM_ACCOUNT_KEY, 'ofk-second');
+  assert.equal(s.agent.state().account.email, 'second@example.com');
   s.account.key = null;
   await s.agent.refresh();
-  assert.equal(s.closed(), 2);
+  assert.equal(s.closed(), 1, 'signed out: closed at once');
   assert.equal(s.agent.state().status, 'sign-in');
   await assert.rejects(s.agent.harness(), { code: 'sign-in' });
 });
@@ -116,7 +117,7 @@ test('the OpenFilm roster entry follows Claude, shares auth actions, and never i
   assert.equal((await roster.harness('openfilm')).env.OPENFILM_ACCOUNT_KEY, 'ofk-shared');
   assert.equal(JSON.stringify(roster.list()).includes('ofk-shared'), false);
   await roster.switchAccount('openfilm');
-  assert.deepEqual(s.calls.filter((c) => typeof c === 'string').slice(-2), ['sign-out', 'sign-in']);
+  assert.deepEqual(s.calls.filter((c) => typeof c === 'string').slice(-2), ['sign-out', 'add-account'], 'another account signed in here besides stays');
   await roster.disconnect('openfilm');
   assert.equal(s.account.key, null, 'disconnect signs the shared account out');
 });
@@ -223,6 +224,25 @@ test('until the cloud answers it is checking, and while it cannot be reached it 
   s.account.connection = { status: 200, catalog, error: null };
   await fresh.refresh();
   assert.equal(fresh.state().status, 'ready');
+});
+
+test('a message to it while OpenFilm could not be reached asks again before it is turned away', async () => {
+  const s = setup();
+  s.account.key = 'ofk-account';
+  /* Studio keeps its last check a while (studio/server/account.mjs connection): only a fresh read asks the service */
+  let back = false;
+  const agent = createOpenFilmAgent({ dataDir: s.dataDir,
+    readAccount: async ({ fresh = false } = {}) => ({ ...s.account, connection: fresh && back
+      ? { status: 200, catalog, error: null }
+      : { status: 0, catalog: null, error: 'OpenFilm could not be reached. Try connecting again.' } }),
+    signIn() {}, cancelSignIn() {}, signOut() {}, closeSessions() {}, onChange() {} });
+  await agent.refresh();
+  assert.equal(agent.state().status, 'offline');
+  await assert.rejects(agent.harness(), /could not be reached/, 'still not reached: turned away, saying why');
+  back = true;
+  const harness = await agent.harness();
+  assert.equal(harness.model, deepseek, 'reached on the ask the message made: it goes on');
+  assert.equal(agent.state().status, 'ready');
 });
 
 test('an account that cannot be read for a moment keeps the account, its catalog and its sessions', async () => {

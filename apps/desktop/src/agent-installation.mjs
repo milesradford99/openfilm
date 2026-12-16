@@ -46,7 +46,32 @@ export const AGENT_PROGRAMS = Object.freeze({
     names: ['agy'],
     dirs: (home, win) => (win ? [join(localAppData(home), 'agy', 'bin')] : []),
   },
+  /* Qoder's installer links qodercli into ~/.local/bin; `qodercn` is its China edition. `qoder` last: the Qoder IDE's
+     own command has that name too (an editor's launcher, which notTheAgent refuses) */
+  qoder: { names: ['qodercli', 'qodercn', 'qoder'] },
+  /* Grok Build's installer keeps it in ~/.grok/bin (%USERPROFILE%\.grok\bin) */
+  grok: { names: ['grok'], dirs: (home) => [join(home, '.grok', 'bin')] },
+  /* Kiro CLI: ~/.local/bin, or Kiro CLI.app when its installer gets a disk image; an MSI on Windows */
+  kiro: { names: ['kiro-cli'], dirs: (home, win, apps = ['/Applications', join(home, 'Applications')]) => (win
+    ? [join(programFiles(home), 'Kiro-Cli'), join(programFiles(home), 'Kiro-Cli', 'bin')]
+    : apps.map((dir) => join(dir, 'Kiro CLI.app', 'Contents', 'MacOS'))) },
+  /* MiMo Code's installer keeps it in ~/.mimocode/bin (%USERPROFILE%\.mimocode\bin) */
+  mimo: { names: ['mimo'], dirs: (home) => [join(home, '.mimocode', 'bin')] },
+  /* Devin CLI: ~/.local/bin, %LOCALAPPDATA%\devin\cli\bin, or the copy inside Devin.app (Devin Desktop) */
+  devin: { names: ['devin'], dirs: (home, win, apps = ['/Applications', join(home, 'Applications')]) => (win
+    ? [join(localAppData(home), 'devin', 'cli', 'bin')]
+    : apps.map((dir) => join(dir, 'Devin.app', DEVIN_IN_APP))) },
+  /* Muse Code's installer: ~/.local/bin, %LOCALAPPDATA%\Programs\muse */
+  muse: { names: ['muse'], dirs: (home, win) => (win ? [join(localAppData(home), 'Programs', 'muse')] : []) },
+  /* Hermes Agent's installer: ~/.local/bin, %LOCALAPPDATA%\hermes\bin */
+  hermes: { names: ['hermes'], dirs: (home, win) => (win ? [join(localAppData(home), 'hermes', 'bin')] : []) },
+  /* Doubao CLI is an npm package (@bytedance/doubao-cli): npm's own folders for programs, which the PATH has, and
+     on Windows %APPDATA%\npm (windowsBinDirs). Only ByteDance's counts (notTheAgent): other tools are called `doubao` */
+  doubao: { names: ['doubao'] },
 });
+
+/* where the Devin CLI is inside Devin.app, Devin Desktop (macOS) */
+const DEVIN_IN_APP = 'Contents/Resources/app/extensions/windsurf/devin/bin';
 
 /* where DeepSeek Harness is inside DeepSeek Harness.app, its desktop app (macOS) */
 const DSH_IN_APP = 'Contents/Resources/runtime/cli/bin/dsh';
@@ -54,6 +79,8 @@ const DSH_IN_APP = 'Contents/Resources/runtime/cli/bin/dsh';
 /** %LOCALAPPDATA% (Windows). */
 const localAppData = (home) => (home === homedir() && process.env.LOCALAPPDATA) || join(home, 'AppData', 'Local');
 const roamingAppData = (home) => (home === homedir() && process.env.APPDATA) || join(home, 'AppData', 'Roaming');
+/** %ProgramFiles% (Windows); for another home (a test's), the folder beside its Users folder. */
+const programFiles = (home) => (home === homedir() && process.env.ProgramFiles) || join(home, '..', '..', 'Program Files');
 
 /**
  * Whether a program is in Cursor's own folder (…/cursor-agent/…, or Homebrew's cursor-cli), followed through its link.
@@ -84,11 +111,35 @@ const LAUNCHERS = [
 const STORE_PACKAGE = /[\\/]WindowsApps[\\/][^\\/]+_[^\\/]*__[0-9a-z]+[\\/]/i;
 
 /**
+ * Whether a program is ByteDance's Doubao CLI: in its npm package (`@bytedance/doubao-cli`, or pnpm's
+ * `@bytedance+doubao-cli`) or the program that package installs (…/doubao_cli/app/…), followed through its link, or a
+ * shim naming that package (npm's `doubao.cmd` on Windows, pnpm's script). Other tools are called `doubao` too (a
+ * client of Doubao's web page by browser automation, say).
+ */
+export function inDoubaoPackage(file) {
+  const ours = /@bytedance[\\/+]doubao-cli(?:@|[\\/]|$)|[\\/]doubao_cli[\\/]app[\\/]/i;
+  let real = file;
+  try { real = realpathSync(file); } catch { /* as it is */ }
+  if (ours.test(real)) return true;
+  let fd;
+  try {
+    fd = openSync(real, 'r');
+    const head = Buffer.alloc(8192);
+    const text = head.toString('utf8', 0, readSync(fd, head, 0, head.length, 0));
+    return !text.includes('\0') && ours.test(text);
+  } catch {
+    return false;
+  } finally {
+    if (fd !== undefined) closeSync(fd);
+  }
+}
+
+/**
  * Why a program found or chosen for an agent is not the agent, or null: `app`, an editor's or a desktop app's own
  * launcher (on Windows, a window program too, and anything inside a Store app's own folder); `not-cursor-agent`, one
- * for Cursor outside Cursor's own folder.
+ * for Cursor outside Cursor's own folder; `not-doubao-cli`, a `doubao` that is not ByteDance's (inDoubaoPackage).
  * `chosen`: what the person chose, when `file` is what it runs.
- * @returns {'app' | 'not-cursor-agent' | null}
+ * @returns {'app' | 'not-cursor-agent' | 'not-doubao-cli' | null}
  */
 export function notTheAgent(id, file, { chosen = null, win = windows } = {}) {
   const real = (p) => { try { return realpathSync(p); } catch { return p; } };
@@ -97,6 +148,7 @@ export function notTheAgent(id, file, { chosen = null, win = windows } = {}) {
   if ([file, chosen].some((p) => p && STORE_PACKAGE.test(p))) return 'app';
   if (win && /\.exe$/i.test(file) && exeSubsystem(real(file)) === WINDOW_SUBSYSTEM) return 'app';
   if (id === 'cursor' && !inCursorFolder(file)) return 'not-cursor-agent';
+  if (id === 'doubao' && !inDoubaoPackage(file)) return 'not-doubao-cli';
   return null;
 }
 
@@ -549,7 +601,8 @@ export function chosenProgram(path, { names = [], win = windows, home = homedir(
     }
   }
   if (folder) {
-    const inApp = /\.app$/i.test(path) ? [...CODEX_IN_APP, OPENCODE_IN_APP, DSH_IN_APP, ...names.map((n) => `Contents/MacOS/${n}`)].map((p) => join(path, p)).find(executableFile) : null;
+    const inApp = /\.app$/i.test(path) ? [...CODEX_IN_APP, OPENCODE_IN_APP, DSH_IN_APP, ...(names.includes('devin') ? [`${DEVIN_IN_APP}/devin`] : []),
+      ...names.map((n) => `Contents/MacOS/${n}`)].map((p) => join(path, p)).find(executableFile) : null;
     return inApp ?? names.map((n) => findExecutable(n, [path, join(path, 'bin')], { PATH: '' }, { win })).find(Boolean) ?? null;
   }
   if (win) {
@@ -640,6 +693,9 @@ const DESKTOP_APPS = {
   kimi: { name: 'Kimi', mac: /^Kimi.*\.app$/i, win: (local) => folders(join(local, 'Programs'), /^Kimi/i) },
   minimax: { name: 'MiniMax', mac: /^MiniMax.*\.app$/i, win: (local) => folders(join(local, 'Programs'), /^MiniMax/i) },
   antigravity: { name: 'Antigravity', mac: /^(?:Google )?Antigravity\.app$/i, win: (local) => folders(join(local, 'Programs'), /^Antigravity$/i) },
+  qoder: { name: 'Qoder', mac: /^Qoder\.app$/i, win: (local) => folders(join(local, 'Programs'), /^Qoder$/i) },
+  kiro: { name: 'Kiro', mac: /^Kiro\.app$/i, win: (local) => folders(join(local, 'Programs'), /^Kiro$/i) },
+  hermes: { name: 'Hermes Agent', mac: /^Hermes Agent\.app$/i, win: () => [] },
 };
 
 /** The folders in a folder whose names match. */
@@ -685,6 +741,27 @@ export const AGENT_INSTALLERS = Object.freeze({
   kimi: { sh: 'curl -fsSL https://code.kimi.com/kimi-code/install.sh | bash', ps: 'irm https://code.kimi.com/kimi-code/install.ps1 | iex' },
   /* agent.minimax.io/docs/cli/quick-start */
   minimax: { sh: 'curl -fsSL https://filecdn.minimax.chat/public/install.sh | bash', ps: 'irm https://filecdn.minimax.chat/public/install.ps1 | iex' },
+  /* docs.qoder.com/cli/quickstart */
+  qoder: { sh: 'curl -fsSL https://qoder.com/install | bash', ps: 'irm https://qoder.com/install.ps1 | iex' },
+  /* docs.x.ai/build/overview */
+  grok: { sh: 'curl -fsSL https://x.ai/cli/install.sh | bash', ps: 'irm https://x.ai/cli/install.ps1 | iex' },
+  /* kiro.dev/docs/cli/installation */
+  kiro: { sh: 'curl -fsSL https://cli.kiro.dev/install | bash', ps: "irm 'https://cli.kiro.dev/install.ps1' | iex" },
+  /* github.com/XiaomiMiMo/MiMo-Code */
+  mimo: { sh: 'curl -fsSL https://mimo.xiaomi.com/install | bash', ps: 'irm https://mimo.xiaomi.com/install.ps1 | iex' },
+  /* docs.devin.ai/cli */
+  devin: { sh: 'curl -fsSL https://cli.devin.ai/install.sh | bash', ps: 'irm https://static.devin.ai/cli/setup.ps1 | iex' },
+  /* dev.meta.ai/docs/muse-code */
+  muse: { sh: 'curl -fsSL https://dev.meta.ai/install.sh | bash', ps: 'irm https://dev.meta.ai/install.ps1 | iex' },
+  /* hermes-agent.nousresearch.com/docs/getting-started/installation */
+  hermes: { sh: 'curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash', ps: 'irm https://hermes-agent.nousresearch.com/install.ps1 | iex' },
+  /* www.doubao.com/work/docs/zh-cn/articles/247733152152-install-cli-agent: npm only (Node.js 18 or later), from
+     npm's own registry whatever mirror npm is set to; its install script fetches the program and checks it. On
+     Windows `npm.cmd`, as PowerShell may refuse npm's .ps1 */
+  doubao: {
+    sh: 'npm install -g @bytedance/doubao-cli --registry=https://registry.npmjs.org/',
+    ps: 'npm.cmd install -g @bytedance/doubao-cli --registry=https://registry.npmjs.org/',
+  },
 });
 
 /** The command that installs an agent on this system (AGENT_INSTALLERS), or null when it has none. */

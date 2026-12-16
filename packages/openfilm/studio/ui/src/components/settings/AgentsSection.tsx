@@ -61,7 +61,8 @@ function useHostAgents(): HostAgent[] | null {
 }
 
 /** The person's own agents (the app's AGENTS), in the roster's order. */
-const OWN: readonly HostAgentId[] = ['codex', 'claude', 'copilot', 'cursor', 'opencode', 'codebuddy', 'qwen', 'kimi', 'minimax', 'deepseek', 'antigravity'];
+const OWN: readonly HostAgentId[] = ['codex', 'claude', 'copilot', 'cursor', 'opencode', 'codebuddy', 'qwen', 'kimi', 'minimax', 'deepseek', 'antigravity',
+  'qoder', 'grok', 'kiro', 'mimo', 'devin', 'muse', 'hermes', 'doubao'];
 const MORE_ORDER: Partial<Record<HostAgentId, number>> = { antigravity: 0, deepseek: 1 };
 /** whose maker's mark is its company's */
 function AgentMark({ id }: { id: HostAgentId }) {
@@ -176,7 +177,8 @@ export function AgentsSection() {
       return { ok: true };
     }
     if (!r.error && !r.code) return { ok: true };
-    if (r.code === 'not-a-program') {
+    /* another tool called `doubao` is not ByteDance's Doubao CLI: no component of it here either */
+    if (r.code === 'not-a-program' || r.code === 'not-doubao-cli') {
       setHelp(agent.id);
       setNotice({ id: agent.id, text: t('settings.agents.folderNoAgent').replaceAll('{name}', agent.name) });
       return { ok: true };
@@ -331,7 +333,7 @@ export function AgentsSection() {
             {connectedStatus || !description && helpButton ? <span className="inline-flex items-center gap-1">
               {connectedStatus}{!description ? helpButton : null}
             </span> : null}
-            {agent.path && agent.update && ['available', 'unknown', 'queued', 'updating', 'error'].includes(agent.update.status) ? <button type="button" onClick={() => setHelp(agent.id)}
+            {agent.path && agent.update && ['available', 'unknown', 'unconfirmed', 'queued', 'updating', 'error'].includes(agent.update.status) ? <button type="button" onClick={() => setHelp(agent.id)}
               className="rounded-full border border-[var(--border)] px-1.5 text-[11px] text-[var(--text-muted)] hover:text-[var(--text)]">
               {t(`settings.agents.updates.${agent.update.status}`)}
             </button> : null}
@@ -393,15 +395,17 @@ export function AgentsSection() {
                 <p className="text-[14px] leading-relaxed text-[var(--text)]">
                   {switchHow === 'here'
                     ? t(agent.id === 'openfilm' ? 'settings.agents.openfilmSwitch' : 'settings.agents.switchConfirm').replaceAll('{name}', agent.name)
-                    : t('settings.agents.switchElsewhere').replaceAll('{name}', agent.name).replace('{where}', where)}
+                    : switchHow === 'terminal'
+                      ? t('settings.agents.switchTerminal').replaceAll('{name}', agent.name).replace('{command}', agent.switchIn ?? '/logout')
+                      : t('settings.agents.switchElsewhere').replaceAll('{name}', agent.name).replace('{where}', where)}
                 </p>
                 <div className="flex justify-end gap-1.5">
                   <SettingsButton variant="quiet" onClick={() => setSwitching(null)}>{t('settings.agents.cancel')}</SettingsButton>
                   <SettingsButton variant="primary" onClick={() => {
                     setSwitching(null);
-                    act(agent.id, () => (switchHow === 'here' ? host.switchAccount!(agent.id) : host.connect(agent.id)));
+                    act(agent.id, () => (switchHow === 'elsewhere' ? host.connect(agent.id) : host.switchAccount!(agent.id)));
                   }}>
-                    {switchHow === 'here' ? t('settings.agents.switchRun') : t('settings.agents.switchDone')}
+                    {switchHow === 'here' ? t('settings.agents.switchRun') : switchHow === 'terminal' ? t('settings.agents.switchOpen') : t('settings.agents.switchDone')}
                   </SettingsButton>
                 </div>
               </SettingsInset>

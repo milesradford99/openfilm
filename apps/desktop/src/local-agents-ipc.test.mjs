@@ -4,7 +4,7 @@ import { appendFileSync, mkdirSync, mkdtempSync, renameSync, writeFileSync } fro
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { readLog } from './chat-store.mjs';
-import { agentProblem, registerLocalAgentIpc, sentError, turnModel } from './local-agents-ipc.mjs';
+import { agentProblem, registerLocalAgentIpc, sentError, toolTouches, turnModel } from './local-agents-ipc.mjs';
 
 test("a start that fails is written in the log of the turn it was for, with why", async () => {
   const handlers = new Map();
@@ -15,8 +15,11 @@ test("a start that fails is written in the log of the turn it was for, with why"
   const r = await handlers.get('desktop:local-agents:start')(event, { agent: 'byok', cwd: project, meta: { turnId: 'local:startfail1' } });
   assert.equal(r.ok, false);
   assert.equal(r.code, 'not-ready');
-  await new Promise((done) => setTimeout(done, 50));
-  const start = readLog(project, 'local:startfail1')?.events.find((e) => e.kind === 'start');
+  /* the log is written by a stream: in its time (Windows' can take longer than a moment) */
+  let start;
+  for (const end = Date.now() + 5000; !start && Date.now() < end; await new Promise((done) => setTimeout(done, 25))) {
+    start = readLog(project, 'local:startfail1')?.events.find((e) => e.kind === 'start');
+  }
   assert.ok(start, 'the turn has a log');
   assert.equal(start.ok, false);
   assert.equal(start.error, r.error);
@@ -29,7 +32,7 @@ test('an agent that failed, as its problem is kept: its name, why, the step, the
   const e = Object.assign(new Error('ACP connection closed'), { code: -32603 });
   assert.deepEqual(agentProblem({ agent: 'codex', cwd: '/p/Film', session }, 'prompt', e, 'local:abc'), {
     area: 'agent', agent: 'Codex', agentId: 'codex', what: 'ACP connection closed', step: 'prompt', code: '-32603',
-    project: '/p/Film', log: join('/p/Film', '.film', 'logs', 'local-abc.jsonl'), stderr: 'b\nc\nd\ne\nError: write EPIPE',
+    project: '/p/Film', log: join('/p/Film', '.openfilm', 'logs', 'local-abc.jsonl'), stderr: 'b\nc\nd\ne\nError: write EPIPE',
   });
   /* a session that says how it failed (agents.mjs `failure()`): its step, program and own logs */
   const told = { failure: () => ({ step: 'session/new', program: '/x/codex', stderr: '', ownLogs: '/h/.codex' }) };
@@ -44,6 +47,25 @@ test('the error as the agent sent it, under any rewording on the way; none when 
   const reworded = new Error('Codex stopped while answering without saying why.', { cause: new Error('stream closed', { cause: sent }) });
   assert.deepEqual(sentError(reworded), { code: -32603, message: 'Internal error', data: { details: 'stream closed' } });
   assert.equal(sentError(new Error('not installed')), null);
+});
+
+test("the files an agent's tools change, said as a call names them and again as it ends; a command may change any", () => {
+  const calls = new Map();
+  const say = (update) => toolTouches(update, calls);
+  assert.deepEqual(say({ sessionUpdate: 'tool_call', toolCallId: 'e1', kind: 'edit', status: 'pending', locations: [{ path: '/p/film.html' }], rawInput: { file_path: '/p/film.html' } }), ['/p/film.html']);
+  assert.deepEqual(say({ sessionUpdate: 'tool_call_update', toolCallId: 'e1', status: 'in_progress' }), [], 'its progress says nothing');
+  assert.deepEqual(say({ sessionUpdate: 'tool_call_update', toolCallId: 'e1', content: [{ type: 'diff', path: '/p/title.html', oldText: 'a', newText: 'b' }] }), ['/p/title.html'], 'a file it names later');
+  assert.deepEqual(say({ sessionUpdate: 'tool_call_update', toolCallId: 'e1', status: 'completed' }), ['/p/film.html', '/p/title.html'], 'as it ends');
+  assert.deepEqual(say({ sessionUpdate: 'tool_call', toolCallId: 'r1', kind: 'read', locations: [{ path: '/p/film.html' }], status: 'completed' }), [], 'reading changes nothing');
+  assert.deepEqual(say({ sessionUpdate: 'tool_call', toolCallId: 'x1', kind: 'execute', rawInput: { command: 'node cut.mjs' } }), ['*']);
+  assert.deepEqual(say({ sessionUpdate: 'tool_call_update', toolCallId: 'x1', status: 'completed' }), ['*']);
+  assert.deepEqual(say({ sessionUpdate: 'tool_call', toolCallId: 'm1', kind: 'move', rawInput: { path: '/p/a.html' }, locations: [{ path: '/p/b.html' }] }), ['/p/b.html', '/p/a.html']);
+  assert.deepEqual(say({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'hi' } }), []);
+  /* a command known to change no file, as Codex judges it: none, as it begins and as it ends */
+  assert.deepEqual(say({ sessionUpdate: 'tool_call', toolCallId: 'x2', kind: 'execute', status: 'in_progress', rawInput: { command: 'cd /p && cat film.html' } }), []);
+  assert.deepEqual(say({ sessionUpdate: 'tool_call_update', toolCallId: 'x2', status: 'completed' }), []);
+  assert.deepEqual(say({ sessionUpdate: 'tool_call', toolCallId: 'x3', kind: 'execute', rawInput: { command: ['/bin/zsh', '-lc', "sed -n 1,120p film.html | rg 'title'"] } }), []);
+  assert.deepEqual(say({ sessionUpdate: 'tool_call', toolCallId: 'x4', kind: 'execute', rawInput: { command: 'cat > title.css <<EOF\nh1{}\nEOF' } }), ['*'], 'one that writes');
 });
 
 test('model transport details are present in the desktop diagnostic report', () => {
@@ -127,7 +149,7 @@ test("a long agent record is read into the turn's model log off the main thread:
   const { claudeProjectName } = await import('./agent-records.mjs');
   const home = mkdtempSync(join(tmpdir(), 'of-record-'));
   const cwd = join(home, 'film');
-  mkdirSync(join(cwd, '.film'), { recursive: true });
+  mkdirSync(join(cwd, '.openfilm'), { recursive: true });
   const dir = join(home, 'claude', 'projects', claudeProjectName(cwd));
   mkdirSync(dir, { recursive: true });
   /* a turn of many requests, each tool result long: every request carries all of them again */
@@ -136,7 +158,7 @@ test("a long agent record is read into the turn's model log off the main thread:
   const ROUNDS = 300;
   for (let i = 0; i < ROUNDS; i += 1) {
     rows.push({ type: 'assistant', uuid: `r${i}`, parentUuid: rows.at(-1).uuid, timestamp: at(10 + i * 4), requestId: `req${i}`,
-      message: { id: `msg${i}`, model: 'claude-x', role: 'assistant', content: [{ type: 'tool_use', id: `tu${i}`, name: 'Bash', input: { command: 'openfilm look' } }], stop_reason: 'tool_use', usage: { input_tokens: 1, output_tokens: 1 } } });
+      message: { id: `msg${i}`, model: 'claude-x', role: 'assistant', content: [{ type: 'tool_use', id: `tu${i}`, name: 'Bash', input: { command: 'openfilm film look' } }], stop_reason: 'tool_use', usage: { input_tokens: 1, output_tokens: 1 } } });
     rows.push({ type: 'user', uuid: `u${i + 1}`, parentUuid: `r${i}`, timestamp: at(12 + i * 4), message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: `tu${i}`, content: `${i} ${'x'.repeat(40_000)}`, is_error: false }] } });
   }
   writeFileSync(join(dir, 'sess-long-1.jsonl'), rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
@@ -253,6 +275,71 @@ for await (const line of createInterface({ input: process.stdin })) {
   assert.equal(messages.at(-1), handoff, 'the receiving agent gets the handoff as a prompt in its own session');
 });
 
+test("a turn the agent refused before saying or doing anything: its process goes once the turn is over, and the next message starts it afresh, its conversation taken up again; one that failed partway, or is spoken to again at once, keeps it", { timeout: 20_000 }, async (t) => {
+  /* DeepSeek Harness as a fake over ACP: a message with "Refuse" is refused at once, as an agent refuses one for the
+     account's quota (Google Antigravity's words); one with "Partway" after it has said something */
+  const { setChosenPaths } = await import('./agents.mjs');
+  const cwd = mkdtempSync(join(tmpdir(), 'of-acp-refused-'));
+  const program = join(cwd, 'dsh.mjs');
+  writeFileSync(program, `
+import { createInterface } from 'node:readline';
+const send = (message) => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...message }) + '\\n');
+for await (const line of createInterface({ input: process.stdin })) {
+  const { id, method, params } = JSON.parse(line);
+  if (method === 'initialize') send({ id, result: { protocolVersion: 1, agentCapabilities: { sessionCapabilities: { resume: {} } }, authMethods: [] } });
+  if (method === 'session/new') send({ id, result: { sessionId: 'conversation-' + process.pid } });
+  if (method === 'session/resume') send({ id, result: {} });
+  if (method === 'session/prompt') {
+    const text = params.prompt.map((block) => block.text ?? '').join('\\n');
+    const say = (words) => send({ method: 'session/update', params: { sessionId: params.sessionId, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: words } } } });
+    if (text.includes('Refuse')) send({ id, error: { code: -32603, message: 'Internal error', data: 'Resource has been exhausted (e.g. check quota).' } });
+    else if (text.includes('Partway')) {
+      say('Working on it');
+      send({ id, error: { code: -32603, message: 'Internal error', data: 'Resource has been exhausted (e.g. check quota).' } });
+    } else {
+      say('Hello');
+      send({ id, result: { stopReason: 'end_turn' } });
+    }
+  }
+}
+`);
+  setChosenPaths({ deepseek: program });
+  const handlers = new Map();
+  const api = registerLocalAgentIpc({ handle: (channel, fn) => handlers.set(channel, fn) }, { trusted: () => true });
+  t.after(() => { api.closeAll(); setChosenPaths({}); });
+  const exited = new Set();
+  const event = { sender: { once() {}, isDestroyed: () => false, send(_channel, data) { if (data.kind === 'exit') exited.add(data.key); } } };
+  const request = (method, opts) => handlers.get(`desktop:local-agents:${method}`)(event, opts);
+
+  const refused = await request('start', { agent: 'deepseek', cwd });
+  const partway = await request('start', { agent: 'deepseek', cwd });
+  const retried = await request('start', { agent: 'deepseek', cwd });
+  assert.ok(refused.ok && partway.ok && retried.ok, refused.error ?? partway.error ?? retried.error);
+
+  const first = await request('prompt', { key: refused.key, meta: { turnId: 'local:refused' }, text: 'Refuse' });
+  assert.equal(first.ok, false);
+  assert.match(first.error, /exhausted/, 'the agent\'s own words');
+  assert.equal((await request('prompt', { key: partway.key, meta: { turnId: 'local:partway' }, text: 'Partway' })).ok, false);
+  assert.equal((await request('prompt', { key: retried.key, meta: { turnId: 'local:retried' }, text: 'Refuse' })).ok, false);
+  /* the person tries again at once: the same process answers, and it stays */
+  assert.equal((await request('prompt', { key: retried.key, meta: { turnId: 'local:again' }, text: 'Hello again' })).ok, true);
+
+  await new Promise((done) => setTimeout(done, 3600));
+  assert.ok(exited.has(refused.key), 'the page is told its process ended');
+  assert.match((await request('prompt', { key: refused.key, text: 'Hello' })).error, /ended/);
+  assert.equal(exited.has(partway.key), false, 'a turn that failed partway keeps its process');
+  assert.equal((await request('prompt', { key: partway.key, text: 'Hello' })).ok, true);
+  assert.equal(exited.has(retried.key), false, 'spoken to again before it closed: kept');
+  assert.equal((await request('prompt', { key: retried.key, text: 'Hello' })).ok, true);
+
+  /* the next message: a new process, signed in as it is now, with the conversation taken up again */
+  const reopened = await request('start', { agent: 'deepseek', cwd, resume: refused.info.sessionId });
+  assert.equal(reopened.ok, true, reopened.error);
+  assert.equal(reopened.info.resumed, true);
+  assert.equal(reopened.info.sessionId, refused.info.sessionId);
+  assert.equal((await request('prompt', { key: reopened.key, meta: { turnId: 'local:after' }, text: 'Hello' })).ok, true);
+});
+
 test("a project folder about to be renamed: the chat's sessions between turns in it close and their processes end, others stay", async () => {
   /* DeepSeek Harness as a fake over ACP that only opens a session */
   const { setChosenPaths } = await import('./agents.mjs');
@@ -295,4 +382,40 @@ setInterval(() => {}, 1000);
     agents.closeAll();
     setChosenPaths({});
   }
+});
+
+test("each tool call's files told to Studio's journal as the call begins and as it ends, with its id and when the agent said it", { timeout: 15_000 }, async (t) => {
+  const { setChosenPaths } = await import('./agents.mjs');
+  const cwd = mkdtempSync(join(tmpdir(), 'of-acp-touch-'));
+  const program = join(cwd, 'dsh.mjs');
+  writeFileSync(program, `
+import { createInterface } from 'node:readline';
+const send = (message) => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...message }) + '\\n');
+const update = (sessionId, update) => send({ method: 'session/update', params: { sessionId, update } });
+for await (const line of createInterface({ input: process.stdin })) {
+  const { id, method, params } = JSON.parse(line);
+  if (method === 'initialize') send({ id, result: { protocolVersion: 1, agentCapabilities: {}, authMethods: [] } });
+  if (method === 'session/new') send({ id, result: { sessionId: 's1' } });
+  if (method === 'session/prompt') {
+    update(params.sessionId, { sessionUpdate: 'tool_call', toolCallId: 'x1', kind: 'execute', title: 'node cut.mjs', status: 'in_progress', rawInput: { command: 'node cut.mjs' } });
+    update(params.sessionId, { sessionUpdate: 'tool_call_update', toolCallId: 'x1', status: 'completed' });
+    send({ id, result: { stopReason: 'end_turn' } });
+  }
+}
+`);
+  setChosenPaths({ deepseek: program });
+  const handlers = new Map();
+  /** @type {any[]} */
+  const touches = [];
+  const api = registerLocalAgentIpc({ handle: (channel, fn) => handlers.set(channel, fn) }, { trusted: () => true, onTouch: (touch) => touches.push(touch) });
+  t.after(() => { api.closeAll(); setChosenPaths({}); });
+  const event = { sender: { once() {}, isDestroyed: () => false, send() {} } };
+  const opened = await handlers.get('desktop:local-agents:start')(event, { agent: 'deepseek', cwd });
+  assert.equal(opened.ok, true, opened.error);
+  const from = Date.now();
+  const answer = await handlers.get('desktop:local-agents:prompt')(event, { key: opened.key, text: 'cut it', meta: { turnId: 'turn-1' } });
+  assert.equal(answer.ok, true, answer.error);
+  /* the journal takes a write to be the turn's whose call was running then (turn-journal.mjs writersOf) */
+  assert.deepEqual(touches.map((x) => [x.cwd === cwd, x.turnId, x.paths, x.call, x.ends]), [[true, 'turn-1', ['*'], 'x1', false], [true, 'turn-1', ['*'], 'x1', true]]);
+  assert.ok(touches.every((x) => x.at >= from && x.at <= Date.now()) && touches[0].at <= touches[1].at, 'when the agent said it');
 });

@@ -33,7 +33,9 @@ async function connection(key, baseUrl, { fresh = false, fetch: fetchImpl = fetc
     } catch {
       result = { status: 0, catalog: null, error: 'OpenFilm could not be reached. Try connecting again.' };
     }
-    cached = { key, baseUrl, result, until: Date.now() + (result.status === 200 ? 5 * 60_000 : 30_000) };
+    /* not reached (status 0) asked again sooner than an answer that was an error: a first connection just after the
+       app starts can take longer than its 5 s, and the desktop agent reads as offline until it is asked again */
+    cached = { key, baseUrl, result, until: Date.now() + (result.status === 200 ? 5 * 60_000 : result.status === 0 ? 10_000 : 30_000) };
     return result;
   })().finally(() => { if (checking?.promise === promise) checking = null; });
   checking = { key, baseUrl, promise };
@@ -50,13 +52,15 @@ export async function desktopAccount(options = {}) {
   const credential = providerKey(openfilm, settings);
   const signing = signInState();
   const baseUrl = agentBaseUrl();
-  const checked = credential?.key && signing.provider !== 'openfilm' ? await connection(credential.key, baseUrl, options) : null;
+  /* adding another account in the browser leaves the one in use working meanwhile */
+  const waiting = signing.provider === 'openfilm' && !(signing.adding && credential?.key);
+  const checked = credential?.key && !waiting ? await connection(credential.key, baseUrl, options) : null;
   return {
     key: credential?.key ?? null,
     email: credential?.source === 'file' ? settings.accounts.openfilm ?? null : null,
     baseUrl,
     connection: checked,
-    signingIn: signing.provider === 'openfilm',
+    signingIn: waiting,
     error: signing.errorFor === 'openfilm' ? signing.error : null,
   };
 }

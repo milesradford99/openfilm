@@ -25,9 +25,9 @@ import { basename, dirname, join, parse, resolve, sep } from 'node:path';
 import { fingerprint } from '../../src/media-fingerprint.mjs';
 import { mediaReferences } from '../../src/media-links.mjs';
 import { kindOf, linkAt, listFiles, relink, repoint } from './files.mjs';
-import { readProjectFilm } from './film.mjs';
+import { playedByPlugins } from './plugin-hooks.mjs';
 import { projectRecordFile, readRecord, scanProject, whereIs } from './media-index.mjs';
-import { compoundOuter } from './parts.mjs';
+import { outerProject } from '../../src/project-folder.mjs';
 
 /**
  * @typedef {{ path: string, was: string, fp?: string, size?: number }} Wanted   a file looked for: its project path,
@@ -59,7 +59,7 @@ const posixTail = (/** @type {string} */ path, /** @type {string} */ folder) => 
  * @param {string} root @returns {Promise<Missing[]>}
  */
 export async function missingMedia(root) {
-  const project = compoundOuter(root);
+  const project = outerProject(root);
   const listing = await listFiles(project);
   const record = readRecord(projectRecordFile(project)).files;
   const references = mediaReferences(project);
@@ -79,15 +79,11 @@ export async function missingMedia(root) {
         : [{ path: rel, was: one?.at ?? link.to, ...(one ? { fp: one.fp, size: one.size } : {}) }],
     });
   }
-  const film = await readProjectFilm(project).catch(() => null);
   const here = new Set(listing.files.map((f) => f.path));
-  /** @type {Set<string>} */
+  /** @type {Set<string>} the media the project's documents play that is not there (the film's clips: plugin-hooks.mjs played) */
   const named = new Set();
-  for (const track of film?.value?.tracks ?? []) {
-    for (const clip of track.clips ?? []) {
-      const src = typeof clip.src === 'string' ? clip.src.replace(/#.*$/, '') : '';
-      if (src.startsWith('assets/') && MEDIA.has(kindOf(src)) && !here.has(src)) named.add(src);
-    }
+  for (const { path: src } of await playedByPlugins(project)) {
+    if (src.startsWith('assets/') && MEDIA.has(kindOf(src)) && !here.has(src)) named.add(src);
   }
   for (const src of named) {
     /* inside a link that leads nowhere: the link is what is missing */
@@ -204,12 +200,13 @@ async function search(start, wanted, found, { files, depth, byName = false }) {
  * Find what a project is missing and connect it again. `folders`: places the person pointed at, searched whole, and
  * by name too for media that was never recorded; without any, only what can be found unasked is looked for (a link's
  * file wherever it went; a file of the project's own folder only under another name in that folder). Returns
- * what was connected, and what is still missing.
- * @param {string} root @param {{ folders?: string[], platform?: string, others?: (at: string) => string[] }} [o]
+ * what was connected, and what is still missing. `by: 'studio'`: looked for unasked (createReconnector), so the
+ * clips pointed at a file found are Studio's doing, not the person's (plugin-hooks.mjs repointInPlugins).
+ * @param {string} root @param {{ folders?: string[], platform?: string, others?: (at: string) => string[], by?: 'studio' }} [o]
  * @returns {Promise<{ found: Found[], missing: Missing[] }>}
  */
-export async function reconnect(root, { folders = [], platform, others } = {}) {
-  const project = compoundOuter(root);
+export async function reconnect(root, { folders = [], platform, others, by } = {}) {
+  const project = outerProject(root);
   /* the record as the folder is now: a file renamed in it is on record under its new name */
   await scanProject(project).catch(() => {});
   const missing = await missingMedia(project);
@@ -234,7 +231,7 @@ export async function reconnect(root, { folders = [], platform, others } = {}) {
     if (m.linked) continue;
     const w = /** @type {Wanted} */ (m.files[0]);
     const twin = w.fp ? Object.entries(record).find(([path, e]) => path !== w.path && !e.gone && e.fp === w.fp && !missing.some((other) => under(path, other.path))) : null;
-    if (twin && await repoint(project, w.path, twin[0])) { located.set(w, twin[0]); found.push({ path: w.path, to: twin[0] }); }
+    if (twin && await repoint(project, w.path, twin[0], by ? { by } : {})) { located.set(w, twin[0]); found.push({ path: w.path, to: twin[0] }); }
   }
   /* the path it had, on another disk */
   for (const w of open()) {
@@ -321,7 +318,7 @@ export function createReconnector({ onFound, again = 5 * 60_000, now = Date.now 
     const last = tried.get(root);
     if (last && last.missing === missing && now() - last.at < again) return;
     tried.set(root, { missing, at: now() });
-    const { found, missing: left } = await reconnect(root);
+    const { found, missing: left } = await reconnect(root, { by: 'studio' });
     if (!left.length) tried.delete(root);
     else tried.set(root, { missing: left.map((m) => m.path).join('\n'), at: now() });
     if (found.length) onFound(root, found);

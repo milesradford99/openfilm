@@ -4,7 +4,7 @@
  * translations beside that (`1.zh.vtt`). Its times are the file's own seconds. A cue is a subtitle line; the times of
  * its words are WebVTT timestamp tags inside it (`<00:00:01.250>`); a voice tag (`<v Name>`) says who speaks.
  *
- * `openfilm get tts` writes one when its service times the words, `get asr` for any speech, an agent for speech it
+ * `openfilm media get tts` writes one when its service times the words, `openfilm media get asr` for any speech, an agent for speech it
  * makes itself, and the person's edits in Studio go back into it. The film's subtitles are made from these (captions.mjs).
  *
  * `src` comes from film.html or a request: a transcript is read or written only inside the project (files.mjs inside),
@@ -15,7 +15,7 @@
  */
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { basename, dirname, extname, join } from 'node:path';
-import { stripAudioTagParts, voiceTranscriptText } from '../../src/captions.mjs';
+import { stripAudioTagParts, voiceTranscriptText } from '../../src/webvtt.mjs';
 import { writeAtomic } from './atomic.mjs';
 import { inProject, inside, trashFile } from './files.mjs';
 import { alignTranslation, replacePiece, segmentLine } from './subtitle-segments.mjs';
@@ -80,7 +80,7 @@ export function parseVtt(body) {
     /** @type {{ index: number, startMs: number }[]} */
     const timed = [];
     let pending = /** @type {number | null} */ (null);
-    for (const [, tag, chunk] of rows.slice(timing + 1).join(' ').matchAll(/<([^>]*)>|([^<]+)/g)) {
+    for (const [, tag, chunk] of rows.slice(timing + 1).join(' ').matchAll(/<([^<>]*)>|([^<]+)/g)) {
       if (tag !== undefined) {
         const at = msOf(tag);
         if (Number.isFinite(at)) pending = at;

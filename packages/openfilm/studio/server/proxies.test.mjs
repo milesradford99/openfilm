@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ensurePlayback, ensureProxies, heavy, playType, proxySize, readyProxy, slowToScrub, undecodable } from './proxies.mjs';
+import { deferOptionalProxies, ensurePlayback, ensureProxies, heavy, partsProxy, playType, proxySize, readyProxy, slowToScrub, sweepProxies, undecodable } from './proxies.mjs';
+import { renameWithRetry } from '../../src/media-tools.mjs';
 
 const hasFfmpeg = (() => { try { execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); return true; } catch { return false; } })();
 
@@ -35,14 +36,20 @@ test('a proxy is its height on the short side, even, the shape kept, never large
   assert.deepEqual(proxySize(1280, 720, 1080), { w: 1280, h: 720 });
 });
 
-test('heavy footage gets a proxy in the background, with the same frames at the same times; light footage none', { skip: !hasFfmpeg && 'no ffmpeg' }, async () => {
+test('heavy footage waits for all exports before its optional proxy and keeps the same frame clock', { skip: !hasFfmpeg && 'no ffmpeg' }, async t => {
   const root = mkdtempSync(join(tmpdir(), 'of-proxies-'));
   mkdirSync(join(root, 'assets'));
   execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc=size=2560x1440:rate=25:duration=1', '-pix_fmt', 'yuv420p', join(root, 'assets', 'big.mp4')]);
   execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc=size=640x360:rate=25:duration=1', '-pix_fmt', 'yuv420p', join(root, 'assets', 'small.mp4')]);
+  const resume = deferOptionalProxies(), other = deferOptionalProxies();
+  t.after(() => { resume(); other(); });
   const first = await ensureProxies(root, ['assets/big.mp4', 'assets/small.mp4'], 540);
   assert.deepEqual(Object.keys(first), ['assets/big.mp4']);
-  assert.ok(['waiting', 'making'].includes(first['assets/big.mp4'].state));
+  assert.equal(first['assets/big.mp4'].state, 'waiting');
+  resume();
+  resume();
+  assert.equal((await ensureProxies(root, ['assets/big.mp4'], 540))['assets/big.mp4'].state, 'waiting');
+  other();
   let states = first;
   for (const end = Date.now() + 30_000; states['assets/big.mp4']?.state !== 'ready' && Date.now() < end;) {
     await new Promise((r) => setTimeout(r, 100));
@@ -106,7 +113,8 @@ test('footage slow to scrub: H.264 whose key frames are far apart on a large pic
   assert.equal(await slowToScrub(root, 'assets/far.webm', facts(1080, 1920, 'vp9')), false, 'not H.264: it may have an alpha a proxy would lose');
 });
 
-test('a compatibility copy of ProRes 4444 keeps transparency', { skip: !hasFfmpeg && 'no ffmpeg' }, async (t) => {
+test('a required ProRes 4444 copy still runs during export and keeps transparency', { skip: !hasFfmpeg && 'no ffmpeg' }, async (t) => {
+  t.after(deferOptionalProxies());
   const root = mkdtempSync(join(tmpdir(), 'of-alpha-proxy-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const rel = 'transparent.mov';
@@ -124,4 +132,153 @@ test('a compatibility copy of ProRes 4444 keeps transparency', { skip: !hasFfmpe
   const alpha = execFileSync('ffmpeg', ['-v', 'error', '-c:v', 'libvpx-vp9', '-i', copy, '-frames:v', '1', '-vf', 'alphaextract', '-f', 'rawvideo', '-']);
   assert.equal(alpha.length, 64 * 64);
   assert.ok(alpha.every((value) => value >= 60 && value <= 68), 'the quarter-opaque frame keeps its alpha');
+});
+
+test('a proxy says what it is a proxy of; the one of footage changed since is swept a day on, the one in use a month after its last use', { skip: !hasFfmpeg && 'no ffmpeg' }, async () => {
+  const root = mkdtempSync(join(tmpdir(), 'of-proxies-swept-'));
+  const DAY = 864e5;
+  try {
+    mkdirSync(join(root, 'assets'));
+    const footage = join(root, 'assets', 'big.mp4');
+    const shoot = (/** @type {number} */ seconds) => execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `testsrc=size=2560x1440:rate=25:duration=${seconds}`, '-pix_fmt', 'yuv420p', footage]);
+    const made = async () => {
+      for (const end = Date.now() + 30_000; Date.now() < end; await new Promise((r) => setTimeout(r, 100))) {
+        if ((await ensureProxies(root, ['assets/big.mp4'], 540))['assets/big.mp4']?.state === 'ready') break;
+      }
+      return /** @type {string} */ (readyProxy(root, 'assets/big.mp4', 540));
+    };
+    /* what is kept there but the notes of the proxies' use and of the folder's last sweep */
+    const kept = () => readdirSync(join(root, '.openfilm/cache/proxies')).filter((f) => !f.endsWith('.used') && f !== '.swept');
+    shoot(1);
+    const first = await made();
+    const was = statSync(footage);
+    const note = JSON.parse(readFileSync(`${first}.used`, 'utf8'));
+    assert.equal(realpathSync(note.file), realpathSync(footage));
+    assert.deepEqual({ ...note, file: '' }, { v: 3, file: '', id: `${was.dev}:${was.ino}`, size: was.size, mtimeMs: Math.round(was.mtimeMs) });
+
+    /* the footage is made again in place: its proxy is another, and the one before can't be used again */
+    shoot(2);
+    const second = await made();
+    assert.notEqual(second, first);
+    const bytes = statSync(first).size;
+    assert.deepEqual(await sweepProxies(root, { force: true }), { files: 0, bytes: 0 }, 'not the day it was last used');
+    assert.deepEqual(await sweepProxies(root, { force: true, now: Date.now() + 2 * DAY }), { files: 1, bytes });
+    assert.equal(existsSync(`${first}.used`), false);
+    assert.deepEqual(kept(), [second.split(/[\\/]/).pop()]);
+    assert.equal(readyProxy(root, 'assets/big.mp4', 540), second);
+
+    /* its footage gone (a disk not plugged in, for all a sweep knows), it is kept for its month, no longer */
+    rmSync(footage);
+    assert.equal((await sweepProxies(root, { force: true, now: Date.now() + 20 * DAY })).files, 0);
+    assert.equal((await sweepProxies(root, { force: true, now: Date.now() + 32 * DAY })).files, 1);
+    assert.deepEqual(kept(), []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a proxy keeps each frame at its time when the footage\'s frames are not on its frame rate\'s grid (30.3 a second, as screen recordings are)', { skip: !hasFfmpeg && 'no ffmpeg', timeout: 120_000 }, async () => {
+  const root = mkdtempSync(join(tmpdir(), 'of-proxies-vfr-'));
+  try {
+    mkdirSync(join(root, 'assets'));
+    const footage = join(root, 'assets', 'big.mp4');
+    /* past 1080p, its frames 32 and 34 ms apart in turn, said to be 30 a second */
+    execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc=size=2560x1440:rate=1000/33', '-t', '2', '-vf', 'settb=1/30000,setpts=PTS+if(mod(N\\,2)\\,30\\,0)',
+      '-fps_mode', 'passthrough', '-enc_time_base', '1/30000', '-pix_fmt', 'yuv420p', '-video_track_timescale', '30000', footage]);
+    for (const end = Date.now() + 60_000; (await ensureProxies(root, ['assets/big.mp4'], 540))['assets/big.mp4']?.state !== 'ready' && Date.now() < end;) {
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    const times = (/** @type {string} */ file) => execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'packet=pts_time', '-of', 'csv=p=0', file]).toString().trim().split('\n').map(Number).sort((x, y) => x - y);
+    assert.deepEqual(times(/** @type {string} */ (readyProxy(root, 'assets/big.mp4', 540))), times(footage));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a long video the film plays parts of gets a proxy of those parts, each frame where it is in the file, given only for a part it holds', { skip: !hasFfmpeg && 'no ffmpeg', timeout: 240_000 }, async () => {
+  const root = mkdtempSync(join(tmpdir(), 'of-proxies-parts-'));
+  const DAY = 864e5;
+  try {
+    mkdirSync(join(root, 'assets'));
+    const footage = join(root, 'assets', 'long.mp4');
+    /* eleven minutes, a key frame every 10 s (slow to scrub), at 30.3 frames a second as a screen recording is */
+    execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=1000/33', '-t', '660', '-c:v', 'libx264', '-preset', 'ultrafast',
+      '-g', '300', '-keyint_min', '300', '-sc_threshold', '0', '-pix_fmt', 'yuv420p', '-video_track_timescale', '30000', footage]);
+    const ready = async (/** @type {Map<string, [number, number][] | null>} */ played) => {
+      let states = await ensureProxies(root, ['assets/long.mp4'], 360, { played });
+      for (const end = Date.now() + 120_000; states['assets/long.mp4']?.state !== 'ready' && Date.now() < end;) {
+        await new Promise((r) => setTimeout(r, 100));
+        states = await ensureProxies(root, ['assets/long.mp4'], 360, { played });
+      }
+      return states['assets/long.mp4']?.state;
+    };
+    assert.equal(await ready(new Map([['assets/long.mp4', [[100, 102], [400.05, 401.5]]]])), 'ready');
+    assert.equal(readyProxy(root, 'assets/long.mp4', 360), null, 'none of all of it');
+    const first = /** @type {string} */ (partsProxy(root, 'assets/long.mp4', 360, 100, 102));
+    assert.match(first, /-p[0-9a-f]{8}\.mp4$/);
+    assert.equal(partsProxy(root, 'assets/long.mp4', 360, 400.05, 401.5), first);
+    assert.equal(partsProxy(root, 'assets/long.mp4', 360, 200, 201), null, 'not for a part it does not hold');
+    assert.equal(partsProxy(root, 'assets/long.mp4', 360, 101, 105), null, 'nor for one that runs past it');
+    const times = (/** @type {string} */ file) => execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'packet=pts_time', '-of', 'csv=p=0', file]).toString().trim().split('\n').map(Number).sort((x, y) => x - y);
+    const inParts = (/** @type {number[]} */ all) => all.filter((t) => (t >= 99 && t < 103) || (t >= 399.05 && t < 402.5));
+    assert.deepEqual(inParts(times(first)), inParts(times(footage)), 'its frames where they are in the file');
+    assert.equal(times(first).at(-1), times(footage).at(-1), 'as long as the file');
+    const info = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,height,has_b_frames', '-of', 'json', first]).toString()).streams;
+    assert.deepEqual(info.map((/** @type {any} */ st) => [st.codec_type, st.height, st.has_b_frames]), [['video', 360, 0]], 'its picture alone, at the proxies\' size');
+    /* the film plays another part: a proxy of the parts it plays now */
+    assert.equal(await ready(new Map([['assets/long.mp4', [[200, 201]]]])), 'ready');
+    const second = /** @type {string} */ (partsProxy(root, 'assets/long.mp4', 360, 200, 201));
+    assert.ok(second && second !== first);
+    /* a film that plays all of it (a clip with no end), or more than a proxy of parts would hold: a proxy of all of it */
+    assert.ok(['waiting', 'making'].includes(/** @type {string} */ ((await ensureProxies(root, ['assets/long.mp4'], 360, { played: new Map([['assets/long.mp4', null]]) }))['assets/long.mp4']?.state)));
+    await ensureProxies(root, ['assets/long.mp4'], 360, { on: false });
+    /* each goes once a day passes unused */
+    const swept = await sweepProxies(root, { force: true, now: Date.now() + 2 * DAY });
+    assert.equal(swept.files, 2);
+    assert.equal(partsProxy(root, 'assets/long.mp4', 360, 200, 201), null);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('renameWithRetry retries transient Windows file locks, fails fast on other errors, and honors AbortSignal', async () => {
+  let attempts = 0;
+  await renameWithRetry('part.mp4', 'out.mp4', undefined, {
+    delayMs: 1,
+    rename: () => {
+      attempts += 1;
+      if (attempts < 3) {
+        const err = /** @type {NodeJS.ErrnoException} */ (new Error('locked'));
+        err.code = attempts === 1 ? 'EPERM' : 'EBUSY';
+        throw err;
+      }
+    },
+  });
+  assert.equal(attempts, 3, 'succeeds after transient EPERM and EBUSY locks');
+
+  let enoentAttempts = 0;
+  await assert.rejects(renameWithRetry('missing.mp4', 'out.mp4', undefined, {
+    delayMs: 1,
+    rename: () => {
+      enoentAttempts += 1;
+      const err = /** @type {NodeJS.ErrnoException} */ (new Error('missing'));
+      err.code = 'ENOENT';
+      throw err;
+    },
+  }), { code: 'ENOENT' });
+  assert.equal(enoentAttempts, 1, 'does not retry non-lock errors');
+
+  const stop = new AbortController();
+  let abortAttempts = 0;
+  await assert.rejects(renameWithRetry('part.mp4', 'out.mp4', stop.signal, {
+    delayMs: 1,
+    rename: () => {
+      abortAttempts += 1;
+      stop.abort(new Error('cancelled'));
+      const err = /** @type {NodeJS.ErrnoException} */ (new Error('locked'));
+      err.code = 'EACCES';
+      throw err;
+    },
+  }), /cancelled/);
+  assert.equal(abortAttempts, 1, 'stops retrying once aborted');
 });

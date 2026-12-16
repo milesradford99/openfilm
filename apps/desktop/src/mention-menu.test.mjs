@@ -2,6 +2,18 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MENTION_MENU_LIMIT, buildMentionMenu, matchMentionTrigger } from '../chat/src/components/prompt-editor/mention-menu.ts';
 
+test('a folder name wins over a match in the path of a file inside it', () => {
+  const item = (label, path) => ({ id: path, label, kind: 'file', keywords: [path], select: () => null });
+  const providers = [
+    { id: 'asset', items: [item('shot.mp4', 'assets/拍摄 #1/shot.mp4')] },
+    { id: 'folders', items: [item('拍摄 #1', 'assets/拍摄 #1'), item('day', 'assets/拍摄 #1/day')] },
+  ];
+  const names = q => buildMentionMenu(providers, q).map(e => e.item.label);
+  assert.deepEqual(names('拍摄'), ['拍摄 #1', 'day', 'shot.mp4']);
+  assert.deepEqual(names('shot'), ['shot.mp4']);
+  assert.deepEqual(names(''), ['shot.mp4', '拍摄 #1', 'day']);
+});
+
 test('`@` points at things and `/` names a skill: each opens only its own groups', () => {
   assert.deepEqual(matchMentionTrigger('@'), { char: '@', leadOffset: 0, query: '', replaceableString: '@' });
   /* `/` only for a menu that answers to it */
@@ -34,4 +46,23 @@ test('each group is cut on its own: many files keep the skills after them, each 
   assert.equal(menu.filter((e) => e.providerId === 'asset').length, MENTION_MENU_LIMIT);
   assert.equal(menu.filter((e) => e.providerId === 'skills').length, 146, 'a group with no cap shows every row');
   assert.deepEqual(menu.filter((e) => e.firstOfGroup).map((e) => e.groupLabel), ['Moments', 'Files', 'Skills']);
+});
+
+test('the skills menu ends in Manage skills while something matches, a row that names nothing and drops what was typed', () => {
+  let managed = 0;
+  const skills = {
+    id: 'skills', groupLabel: 'Skills', trigger: '/', detailed: true, search: 'Type to find a skill',
+    footer: { id: 'skills:manage', label: 'Manage skills', run: () => { managed += 1; } },
+    items: [{ id: 'skill:cut', kind: 'skill', label: 'Cut to the beat', select: () => null }, { id: 'skill:dub', kind: 'skill', label: 'Dub', select: () => null }],
+  };
+  const menu = buildMentionMenu([skills], 'cu', '/');
+  assert.deepEqual(menu.map((e) => e.item.label), ['Cut to the beat', 'Manage skills']);
+  assert.equal(menu[0].detailed, true);
+  const footer = menu.at(-1);
+  assert.equal(footer.footer, true);
+  assert.equal(footer.item.action, true);
+  assert.equal(footer.item.select(), null, 'it puts no pill in the message');
+  assert.equal(managed, 1);
+  /* nothing matches: no menu at all, so the arrow keys stay the caret's */
+  assert.deepEqual(buildMentionMenu([skills], 'zzz', '/'), []);
 });

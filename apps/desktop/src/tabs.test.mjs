@@ -35,6 +35,27 @@ test('closing: the next to the right comes forward; the last closed leaves none;
   assert.equal(tabs.reopen()?.projectId, 'B', 'a closed project open again already: brought forward');
 });
 
+test('sidebar removals survive restart, while opening or reopening a project restores its row', () => {
+  const tabs = createTabs({ newId: ids() });
+  const a = tabs.open({ projectId: 'A' });
+  const b = tabs.open({ projectId: 'B' });
+  tabs.close(a.id);
+  tabs.hideFromSidebar('C');
+  assert.equal(tabs.activeId(), b.id);
+  assert.deepEqual(tabs.offSidebar(), ['A', 'C']);
+
+  const restored = createTabs({ saved: tabs.saved() });
+  restored.close(restored.activeId(), { keepOnSidebar: true });
+  assert.deepEqual(restored.offSidebar(), ['A', 'C'], 'startup leaves the sidebar alone');
+  restored.open({ projectId: 'C' });
+  assert.deepEqual(restored.offSidebar(), ['A']);
+  restored.closeProjects(['A']);
+  assert.deepEqual(restored.offSidebar(), [], 'a project gone from Projects needs no sidebar preference');
+
+  assert.equal(tabs.reopen().projectId, 'A');
+  assert.deepEqual(tabs.offSidebar(), ['C']);
+});
+
 test('saved and restored, moved; agents, exports and generations keep a page from being let go', () => {
   let t = 0;
   const tabs = createTabs({ newId: ids(), now: () => t });
@@ -60,37 +81,75 @@ test('saved and restored, moved; agents, exports and generations keep a page fro
   assert.equal(tabs.list().find((x) => x.projectId === 'B').exportStage, undefined);
 });
 
-test('projects gone take their tabs together: the front to the nearest that stays, none kept to open again', () => {
+test('the pages shown most lately behind the front are kept, however long ago', () => {
+  let t = 0;
+  const tabs = createTabs({ newId: ids(), now: () => t });
+  for (const projectId of ['A', 'B', 'C', 'D']) { tabs.open({ projectId }); t += 1000; }
+  tabs.activate(tabs.byProject('B').id);
+  t += 1000;
+  tabs.activate(tabs.byProject('D').id);
+  t += 60 * 60_000;
+  const id = (p) => tabs.byProject(p).id;
+  assert.deepEqual(tabs.idle(30 * 60_000), [id('A'), id('B'), id('C')]);
+  assert.deepEqual(tabs.idle(30 * 60_000, 2), [id('A')], 'B (shown last behind D) and C stay');
+  assert.deepEqual(tabs.idle(30 * 60_000, 9), []);
+});
+
+test('projects gone take their tabs together: the one in front among them, none in front after, none kept to open again', () => {
   let n = 0;
   const tabs = createTabs({ newId: () => `t${++n}` });
   for (const projectId of ['a', 'b', 'c', 'd']) tabs.open({ projectId });
   tabs.activate(tabs.byProject('b').id);
-  /* b in front, and c (where the front would go) gone too: d comes forward, never c */
+  /* b in front, gone with c: the projects shown (none in front), never a neighbour's page brought forward */
   const { closed, front } = tabs.closeProjects(['b', 'c']);
   assert.deepEqual(closed.sort(), ['t2', 't3']);
-  assert.equal(front.projectId, 'd');
+  assert.equal(front, null);
+  assert.equal(tabs.activeId(), null);
   assert.deepEqual(tabs.list().map((t) => t.projectId), ['a', 'd']);
+  assert.ok(tabs.list().every((t) => !t.active));
+  /* one behind gone: the one in front stays in front */
+  tabs.activate(tabs.byProject('d').id);
+  assert.equal(tabs.closeProjects(['a']).front.projectId, 'd');
   /* the last ones gone: none in front; nothing of theirs to open again, nor a tab of them closed before */
+  tabs.open({ projectId: 'a' });
   tabs.close(tabs.byProject('a').id);
   assert.equal(tabs.closeProjects(['a', 'd']).front, null);
   assert.equal(tabs.list().length, 0);
   assert.equal(tabs.reopen(), null);
-  /* the front at the right end, gone: the one to its left */
+  /* the projects shown (none in front), one gone: still none in front */
   for (const projectId of ['x', 'y', 'z']) tabs.open({ projectId });
-  assert.equal(tabs.closeProjects(['z']).front.projectId, 'y');
+  tabs.activate(null);
+  assert.equal(tabs.closeProjects(['y']).front, null);
+  assert.equal(tabs.activeId(), null);
   /* a project with no tab changes nothing */
+  tabs.activate(tabs.byProject('z').id);
   assert.deepEqual(tabs.closeProjects(['nope']).closed, []);
-  assert.equal(tabs.get(tabs.activeId()).projectId, 'y');
+  assert.equal(tabs.get(tabs.activeId()).projectId, 'z');
 });
 
-test('a project is gone for its tab when it is off the list or its folder is; missing only film.html, it stays (#304)', () => {
+test('projects deleted from the projects page: the front goes to the projects, not to the next project (#570)', () => {
+  const tabs = createTabs({ newId: ids() });
+  for (const projectId of ['a', 'b', 'c']) tabs.open({ projectId });
+  tabs.activate(tabs.byProject('b').id);
+  /* b's page shows the projects and b is deleted there: no tab comes forward */
+  const { closed, front } = tabs.closeProjects(['b'], { toProjects: true });
+  assert.deepEqual(closed, ['t2']);
+  assert.equal(front, null);
+  assert.equal(tabs.activeId(), null);
+  assert.deepEqual(tabs.list().map((t) => [t.projectId, t.active]), [['a', false], ['c', false]]);
+  /* a project whose tab is behind: the one in front stays */
+  tabs.activate(tabs.byProject('a').id);
+  assert.equal(tabs.closeProjects(['c'], { toProjects: true }).front.projectId, 'a');
+});
+
+test('a project is gone for its tab when it is off the list or its folder is; a file of it gone, it stays (#304)', () => {
   const projects = [
     { id: 'here', missing: false },
-    { id: 'rewriting', missing: true, missingReason: 'film' },
+    /* an agent's tool that deletes a file and adds it whole a while later: Studio does not say the project missing */
+    { id: 'rewriting', missing: false },
     { id: 'moved', missing: true, missingReason: 'folder' },
     { id: 'older', missing: true },
   ];
-  /* an agent's tool that deletes film.html and adds it whole a while later: the tab, and the agent in it, stay */
   assert.equal(projectGone(projects, 'rewriting'), false);
   assert.equal(projectGone(projects, 'here'), false);
   assert.equal(projectGone(projects, 'moved'), true);

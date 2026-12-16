@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { attachmentsDir, chatDir, describePaths, loadChat, logsDir, openLog, readLog, refsDir, saveAttachment, saveRefImage, saveSessions, saveTurn, unsavedTurns, writeModelLog } from './chat-store.mjs';
+import { join, relative } from 'node:path';
+import { agentSessionsDir, attachmentsDir, chatDir, conversationFiles, deleteConversation, describePaths, dropSession, keepSessions, loadChat, logsDir, openLog, readLog, readSessions, refsDir, saveAttachment, saveRefImage, saveSessions, saveTurn, unsavedTurns, writeModelLog } from './chat-store.mjs';
 
 const project = () => mkdtempSync(join(tmpdir(), 'of-chat-'));
 const turn = (id, createdAt) => ({ turn: { id, createdAt, sessionId: 's1', prompt: id }, items: [{ kind: 'text', text: id }] });
@@ -99,12 +99,12 @@ test('a turn\'s model requests are kept beside its log and read back with it', a
   assert.ok(read.file.endsWith('local-m1.jsonl'));
 });
 
-test('a reference\'s picture is kept as .film/refs/<turn>-<n>.jpg, and nothing but a JPEG under a name made here', () => {
+test('a reference\'s picture is kept as .openfilm/refs/<turn>-<n>.jpg, and nothing but a JPEG under a name made here', () => {
   const dir = project();
   const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
-  assert.deepEqual(saveRefImage(dir, 'local:abc123', 2, jpeg), { path: '.film/refs/local-abc123-2.jpg' });
+  assert.deepEqual(saveRefImage(dir, 'local:abc123', 2, jpeg), { path: '.openfilm/refs/local-abc123-2.jpg' });
   assert.deepEqual([...readFileSync(join(refsDir(dir), 'local-abc123-2.jpg'))], [...jpeg]);
-  assert.equal(saveRefImage(dir, 'local:abc123', 3, jpeg.buffer).path, '.film/refs/local-abc123-3.jpg');
+  assert.equal(saveRefImage(dir, 'local:abc123', 3, jpeg.buffer).path, '.openfilm/refs/local-abc123-3.jpg');
   assert.throws(() => saveRefImage(dir, '../../etc', 1, jpeg), /not a turn/);
   assert.throws(() => saveRefImage(dir, 'local:a/b', 1, jpeg), /not a turn/);
   assert.throws(() => saveRefImage(dir, 'local:abc', 0, jpeg), /reference number/);
@@ -113,17 +113,17 @@ test('a reference\'s picture is kept as .film/refs/<turn>-<n>.jpg, and nothing b
   assert.throws(() => saveRefImage(dir, 'local:abc', 1, 'not bytes'), /not a picture/);
 });
 
-test('a pasted file is kept in .film/attachments under its own name, cleaned, and never anywhere else', () => {
+test('a pasted file is kept in .openfilm/attachments under its own name, cleaned, and never anywhere else', () => {
   const dir = project();
   const bytes = new Uint8Array([1, 2, 3]);
-  assert.deepEqual(saveAttachment(dir, 'image.png', bytes), { path: '.film/attachments/image.png' });
+  assert.deepEqual(saveAttachment(dir, 'image.png', bytes), { path: '.openfilm/attachments/image.png' });
   assert.deepEqual([...readFileSync(join(attachmentsDir(dir), 'image.png'))], [1, 2, 3]);
-  assert.equal(saveAttachment(dir, 'image.png', bytes.buffer).path, '.film/attachments/image 2.png', 'a name already there is not written over');
-  assert.equal(saveAttachment(dir, 'image.png', bytes).path, '.film/attachments/image 3.png');
-  assert.equal(saveAttachment(dir, '../../etc/passwd', bytes).path, '.film/attachments/passwd');
-  assert.equal(saveAttachment(dir, '..\\..\\win.ini', bytes).path, '.film/attachments/win.ini');
-  assert.equal(saveAttachment(dir, '.hidden', bytes).path, '.film/attachments/hidden');
-  assert.equal(saveAttachment(dir, '', bytes).path, '.film/attachments/file');
+  assert.equal(saveAttachment(dir, 'image.png', bytes.buffer).path, '.openfilm/attachments/image 2.png', 'a name already there is not written over');
+  assert.equal(saveAttachment(dir, 'image.png', bytes).path, '.openfilm/attachments/image 3.png');
+  assert.equal(saveAttachment(dir, '../../etc/passwd', bytes).path, '.openfilm/attachments/passwd');
+  assert.equal(saveAttachment(dir, '..\\..\\win.ini', bytes).path, '.openfilm/attachments/win.ini');
+  assert.equal(saveAttachment(dir, '.hidden', bytes).path, '.openfilm/attachments/hidden');
+  assert.equal(saveAttachment(dir, '', bytes).path, '.openfilm/attachments/file');
   assert.throws(() => saveAttachment(dir, 'empty.txt', new Uint8Array()), /empty/);
   assert.throws(() => saveAttachment(dir, 'x.txt', 'not bytes'), /empty/);
 });
@@ -232,7 +232,7 @@ test('a log keeps a picture as a file and cuts a very long text; past its most i
   const picture = read.events[1].update.content[0].content;
   assert.equal(picture.data, undefined, 'no bytes in the line');
   assert.equal(picture.bytes, 300 * 1024);
-  assert.match(picture.file, /^\.film\/logs\/images\/[0-9a-f]{40}\.png$/);
+  assert.match(picture.file, /^\.openfilm\/logs\/images\/[0-9a-f]{40}\.png$/);
   assert.ok(existsSync(join(dir, picture.file)));
   const long = read.events[2].update.rawOutput;
   assert.ok(long.length < 70 * 1024 && long.endsWith('more characters not kept]'), 'a 2 MB text cut');
@@ -293,8 +293,188 @@ test('a very long attachment name keeps its ending whole', () => {
   const bytes = new Uint8Array([1, 2, 3]);
   const first = saveAttachment(dir, 'a'.repeat(196) + '.jpeg', bytes).path;
   assert.ok(first.endsWith('.jpeg'), first);
-  assert.ok(first.length <= '.film/attachments/'.length + 200, first);
+  assert.ok(first.length <= '.openfilm/attachments/'.length + 200, first);
   const second = saveAttachment(dir, 'a'.repeat(196) + '.jpeg', bytes).path;
   assert.ok(second.endsWith(' 2.jpeg'), second);
-  assert.ok(second.length <= '.film/attachments/'.length + 200, second);
+  assert.ok(second.length <= '.openfilm/attachments/'.length + 200, second);
+});
+
+/** a project with two conversations: s1's turns, logs, pictures and agent session, and s2's beside them */
+async function twoConversations() {
+  const dir = project();
+  saveSessions(dir, { last: 's1', sessions: [
+    { id: 's1', title: 'One', createdAt: 'x', agentSessions: { openfilm: 'pi-one', claude: 'cc-one', byok: 'pi-shared' } },
+    { id: 's2', title: 'Two', createdAt: 'x', agentSessions: { openfilm: 'pi-two', byok: 'pi-shared' } },
+  ] });
+  const said = (id, sessionId) => ({ turn: { id, createdAt: 'x', sessionId, prompt: id }, items: [] });
+  saveTurn(dir, said('local:a1', 's1'));
+  saveTurn(dir, said('local:a1-2', 's2'));
+  saveTurn(dir, said('local:b1', 's2'));
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
+  saveRefImage(dir, 'local:a1', 1, jpeg);
+  saveRefImage(dir, 'local:a1', 12, jpeg);
+  saveRefImage(dir, 'local:a1-2', 1, jpeg);
+  saveRefImage(dir, 'local:b1', 1, jpeg);
+  const write = (id, meta, part = '') => { const log = openLog(dir, id, () => {}, part); log.write(part ? 'call' : 'prompt', { text: id, ...(meta ? { meta } : {}) }); log.end(); };
+  write('local:a1', { turnId: 'local:a1', sessionId: 's1' });
+  write('local:a1', null, '.model');
+  write('local:a1-2', { turnId: 'local:a1-2', sessionId: 's2' });
+  write('local:lost', { turnId: 'local:lost', sessionId: 's1' });
+  write('local:lost2', { turnId: 'local:lost2', sessionId: 's2' });
+  await Promise.all(['local:a1', 'local:a1-2', 'local:lost', 'local:lost2'].map((id) => logOnDisk(dir, id)));
+  await until(() => existsSync(join(logsDir(dir), 'local-a1.model.jsonl')), Boolean);
+  const agent = agentSessionsDir(dir);
+  mkdirSync(agent, { recursive: true });
+  const header = (id) => `${JSON.stringify({ type: 'session', version: 3, id, timestamp: 'x', cwd: dir })}\n{"type":"message"}\n`;
+  writeFileSync(join(agent, '2026-11-23T00-00-00-000Z_pi-one.jsonl'), header('pi-one'));
+  writeFileSync(join(agent, '2026-11-23T00-00-01-000Z_pi-two.jsonl'), header('pi-two'));
+  writeFileSync(join(agent, '2026-11-23T00-00-02-000Z_pi-shared.jsonl'), header('pi-shared'));
+  writeFileSync(join(agent, 'pi-one.jsonl'), '{"type":"message","id":"pi-one"}\n');
+  /* a picture a log names, kept by its content (any turn's log may name the same one), and a pasted file */
+  mkdirSync(join(logsDir(dir), 'images'), { recursive: true });
+  writeFileSync(join(logsDir(dir), 'images', 'abc.png'), 'png');
+  saveAttachment(dir, 'pasted.png', new Uint8Array([1]));
+  return dir;
+}
+const names = (dir, files) => files.map((f) => relative(dir, f).replace(/\\/g, '/')).sort();
+
+test('a conversation\'s files are its turns, their logs and pictures, the logs of its unsaved turns, and its own agent sessions', async () => {
+  const dir = await twoConversations();
+  assert.deepEqual(names(dir, conversationFiles(dir, 's1')), [
+    '.openfilm/chat/agent/2026-11-23T00-00-00-000Z_pi-one.jsonl',
+    '.openfilm/chat/turns/local-a1.json',
+    '.openfilm/logs/local-a1.jsonl',
+    '.openfilm/logs/local-a1.model.jsonl',
+    '.openfilm/logs/local-lost.jsonl',
+    '.openfilm/refs/local-a1-1.jpg',
+    '.openfilm/refs/local-a1-12.jpg',
+  ], 'not another\'s turn whose id starts the same, an agent session another records too, a file only named like one, the pictures logs share or what was pasted');
+  assert.deepEqual(names(dir, conversationFiles(dir, 's2')), [
+    '.openfilm/chat/agent/2026-11-23T00-00-01-000Z_pi-two.jsonl',
+    '.openfilm/chat/turns/local-a1-2.json',
+    '.openfilm/chat/turns/local-b1.json',
+    '.openfilm/logs/local-a1-2.jsonl',
+    '.openfilm/logs/local-lost2.jsonl',
+    '.openfilm/refs/local-a1-2-1.jpg',
+    '.openfilm/refs/local-b1-1.jpg',
+  ]);
+  assert.deepEqual(conversationFiles(dir, 'nope'), []);
+  assert.deepEqual(conversationFiles(dir, ''), []);
+  assert.deepEqual(conversationFiles(project(), 's1'), [], 'a project with no chat has none');
+});
+
+test('a conversation dropped from the list takes the one shown last with it, and nothing else', () => {
+  const dir = project();
+  saveSessions(dir, { last: 's1', sessions: [{ id: 's1', createdAt: 'x' }, { id: 's2', createdAt: 'x', title: 'Two' }] });
+  assert.equal(dropSession(dir, 's1'), true);
+  assert.deepEqual(readSessions(dir), { last: null, sessions: [{ id: 's2', createdAt: 'x', title: 'Two' }] });
+  saveSessions(dir, { last: 's2', sessions: [{ id: 's2', createdAt: 'x' }, { id: 's3', createdAt: 'x' }] });
+  assert.equal(dropSession(dir, 's3'), true);
+  assert.deepEqual(readSessions(dir), { last: 's2', sessions: [{ id: 's2', createdAt: 'x' }] });
+  const before = readFileSync(join(chatDir(dir), 'sessions.json'), 'utf8');
+  assert.equal(dropSession(dir, 'nope'), false);
+  assert.equal(readFileSync(join(chatDir(dir), 'sessions.json'), 'utf8'), before, 'not there: not written');
+});
+
+test('a conversation deleted goes to the trash file by file, a file the trash refuses is said, and it leaves the list', async () => {
+  const dir = await twoConversations();
+  const files = conversationFiles(dir, 's1');
+  const asked = [];
+  const refused = files.find((f) => f.endsWith('local-a1.model.jsonl'));
+  const done = await deleteConversation(dir, 's1', async (file) => { asked.push(file); if (file === refused) throw new Error('no'); });
+  assert.deepEqual(asked.sort(), [...files].sort());
+  assert.equal(done.ok, false);
+  assert.deepEqual(done.failed, [refused]);
+  assert.deepEqual(done.trashed.sort(), files.filter((f) => f !== refused).sort());
+  assert.deepEqual(readSessions(dir).sessions.map((s) => s.id), ['s2']);
+  assert.equal(readSessions(dir).last, null);
+  /* the agent session both recorded is the other's own once the first is gone */
+  const all = await deleteConversation(dir, 's2', () => {});
+  assert.equal(all.ok, true);
+  assert.deepEqual(names(dir, all.trashed).filter((f) => f.startsWith('.openfilm/chat/agent/')), [
+    '.openfilm/chat/agent/2026-11-23T00-00-01-000Z_pi-two.jsonl',
+    '.openfilm/chat/agent/2026-11-23T00-00-02-000Z_pi-shared.jsonl',
+  ]);
+  assert.equal(all.trashed.length, 8);
+  assert.deepEqual(readSessions(dir).sessions, []);
+});
+
+/* the list is never lost to a read or a write (River, 2026-12-05: a person's chat history went missing now and then) */
+const said = (dir, id, sessionId, createdAt, more = {}) => saveTurn(dir, {
+  turn: { id, sessionId, createdAt, updatedAt: createdAt, prompt: `[1: clip]  said   in ${id}`, status: 'ready', ...more },
+  items: [{ kind: 'text', text: id }],
+});
+const listOnDisk = (dir) => JSON.parse(readFileSync(join(chatDir(dir), 'sessions.json'), 'utf8'));
+const cannotRead = process.platform === 'win32' || process.getuid?.() === 0;
+
+test('a list that is there and cannot be read is said so, never taken for none, and never written over', { skip: cannotRead }, () => {
+  const dir = project();
+  saveSessions(dir, { last: 'a', sessions: [{ id: 'a', createdAt: 'x', turns: 1 }, { id: 'b', createdAt: 'x', turns: 1 }] });
+  const file = join(chatDir(dir), 'sessions.json');
+  chmodSync(file, 0o000);
+  try {
+    assert.throws(() => loadChat(dir), (e) => e.code === 'unreadable');
+    assert.throws(() => readSessions(dir), (e) => e.code === 'unreadable');
+    assert.throws(() => keepSessions(dir, { last: 'n', sessions: [{ id: 'n', createdAt: 'y', turns: 1 }] }), (e) => e.code === 'unreadable');
+    assert.throws(() => conversationFiles(dir, 'a'), (e) => e.code === 'unreadable', 'nothing is deleted while the list cannot be read');
+  } finally { chmodSync(file, 0o644); }
+  assert.deepEqual(readSessions(dir).sessions.map((s) => s.id), ['a', 'b']);
+});
+
+test('a list cut short is kept aside, and made again from the turns', () => {
+  const dir = project();
+  said(dir, 't1', 's1', '2026-12-01T00:00:01Z');
+  said(dir, 't2', 's1', '2026-12-01T00:00:05Z', { localAgent: { id: 'codex' } });
+  mkdirSync(chatDir(dir), { recursive: true });
+  writeFileSync(join(chatDir(dir), 'sessions.json'), '{"version":1,"last":"s1","sess');
+  const { sessions } = readSessions(dir);
+  assert.deepEqual(sessions.map((s) => [s.id, s.turns, s.title, s.agent]), [['s1', 2, 'clip said in t1', 'codex']]);
+  const aside = readdirSync(chatDir(dir)).filter((n) => n.startsWith('sessions.json.broken-'));
+  assert.equal(aside.length, 1);
+  assert.equal(readFileSync(join(chatDir(dir), aside[0]), 'utf8'), '{"version":1,"last":"s1","sess', 'what was there is kept as it was');
+  assert.deepEqual(listOnDisk(dir).sessions.map((s) => s.id), ['s1'], 'the list made again is kept');
+  /* an empty file (a crash before what was written reached the disk) is no list either */
+  writeFileSync(join(chatDir(dir), 'sessions.json'), '');
+  assert.deepEqual(loadChat(dir).sessions.map((s) => s.id), ['s1']);
+});
+
+test('a conversation whose turns are there and which is off the list comes back on it, counting the turns it shows', () => {
+  const dir = project();
+  saveSessions(dir, { last: 'kept', sessions: [{ id: 'kept', title: 'Kept', createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z', turns: 1 }, { id: 'zero', title: 'Zero', createdAt: '2026-12-01T00:00:00Z', turns: 0 }] });
+  said(dir, 'k1', 'kept', '2026-12-01T00:00:01Z');
+  said(dir, 'z1', 'zero', '2026-12-01T00:00:02Z');
+  said(dir, 'lost1', 'lost', '2026-12-02T00:00:01Z');
+  said(dir, 'lost2', 'lost', '2026-12-02T00:00:09Z');
+  said(dir, 'gone1', 'undone', '2026-12-02T00:00:01Z', { undone: true });
+  saveTurn(dir, { turn: { id: 'bg1', sessionId: 'quiet', createdAt: '2026-12-02T00:00:01Z', origin: 'background', status: 'ready' }, items: [] });
+  const chat = loadChat(dir);
+  assert.equal(chat.last, 'kept');
+  assert.deepEqual(chat.sessions.map((s) => [s.id, s.turns]), [['kept', 1], ['zero', 1], ['lost', 2]]);
+  const lost = chat.sessions.find((s) => s.id === 'lost');
+  assert.deepEqual(lost, { id: 'lost', title: 'clip said in lost1', createdAt: '2026-12-02T00:00:01Z', updatedAt: '2026-12-02T00:00:09Z', turns: 2 });
+  assert.equal(chat.sessions[0].title, 'Kept', 'one on the list keeps what it is');
+  assert.deepEqual(listOnDisk(dir).sessions.map((s) => s.id), ['kept', 'zero', 'lost'], 'kept on disk');
+  const before = readFileSync(join(chatDir(dir), 'sessions.json'), 'utf8');
+  loadChat(dir);
+  assert.equal(readFileSync(join(chatDir(dir), 'sessions.json'), 'utf8'), before, 'nothing to put back: not written');
+});
+
+test('the page\'s list joins the one on disk: one it does not have stays, only a delete takes one off', async () => {
+  const dir = project();
+  saveSessions(dir, { last: 'a', sessions: [{ id: 'a', title: 'A', createdAt: 'x', turns: 1 }, { id: 'b', title: 'B', createdAt: 'x', turns: 1 }] });
+  /* a page whose list is behind (read before the others were kept, or a copy of it) */
+  keepSessions(dir, { last: 'new', sessions: [{ id: 'new', title: 'New', createdAt: 'y', turns: 1 }, { id: 'a', title: 'A renamed', createdAt: 'x', turns: 2 }] });
+  assert.deepEqual(readSessions(dir), { last: 'new', sessions: [
+    { id: 'new', title: 'New', createdAt: 'y', turns: 1 }, { id: 'a', title: 'A renamed', createdAt: 'x', turns: 2 }, { id: 'b', title: 'B', createdAt: 'x', turns: 1 },
+  ] });
+  keepSessions(dir, { last: null, sessions: [] });
+  assert.equal(readSessions(dir).last, 'new', 'none said: the one on disk stays');
+  assert.deepEqual(readSessions(dir).sessions.map((s) => s.id), ['new', 'a', 'b']);
+  await deleteConversation(dir, 'b', () => {});
+  keepSessions(dir, { last: 'new', sessions: [{ id: 'new', title: 'New', createdAt: 'y', turns: 1 }] });
+  assert.deepEqual(readSessions(dir).sessions.map((s) => s.id), ['new', 'a']);
+  /* more than the 200 the page once kept */
+  keepSessions(dir, { last: 'new', sessions: Array.from({ length: 250 }, (_, i) => ({ id: `s${i}`, createdAt: 'x', turns: 1 })) });
+  assert.equal(readSessions(dir).sessions.length, 252);
+  assert.deepEqual(readdirSync(chatDir(dir)).filter((n) => n.endsWith('.tmp')), [], 'no file is left half way');
 });

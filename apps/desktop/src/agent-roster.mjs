@@ -4,15 +4,18 @@
  *   · openfilm — the app's own agent (Pi), using the same OpenFilm account as Settings → Services. The cloud offers
  *     its model menu and relays requests to OpenRouter; signing out or switching accounts applies to both places.
  *
- *   · codex, claude, copilot, cursor, opencode, codebuddy, qwen, kimi, minimax, deepseek, antigravity — the person's own agents
- *     (agents.mjs): Codex, Claude Code, GitHub Copilot, Cursor, OpenCode, CodeBuddy, Qwen Code, Kimi, MiniMax Code,
- *     DeepSeek Harness and Google Antigravity. Each uses the account its own program is signed in to: connecting opens Terminal for its own
- *     sign-in command only when it is signed out (never Codex's or DeepSeek Harness's: each is signed in in its own
- *     app, so one found is connected), disconnecting only stops OpenFilm using it, and connecting again uses whichever
- *     account is signed in then. `account` says whose it is. One with a sign-out command (`signOut`) switches account
- *     here (`switchAccount`): signed out, its sessions closed, its sign-in opened and waited for. Codex and
- *     Claude Code are shown in the chat's menu from the start; the others once the person connects one or switches it
- *     on. Codex is connected from the start, Claude Code once the person connects it.
+ *   · codex, claude, copilot, cursor, opencode, codebuddy, qwen, kimi, minimax, deepseek, antigravity, qoder, grok, kiro,
+ *     mimo, devin, muse, hermes, doubao — the person's own agents (agents.mjs): Codex, Claude Code, GitHub Copilot,
+ *     Cursor, OpenCode, CodeBuddy, Qwen Code, Kimi, MiniMax Code, DeepSeek Harness, Google Antigravity, Qoder, Grok
+ *     Build, Kiro, MiMo Code, Devin, Muse Code, Hermes Agent and Doubao (listed only on the computers its maker builds
+ *     it for, offeredOn). Each uses the account its own program is signed in
+ *     to: connecting opens Terminal for its own sign-in command only when it is signed out (never Codex's or DeepSeek
+ *     Harness's: each is signed in in its own app, so one found is connected), disconnecting only stops OpenFilm
+ *     using it, and connecting again uses whichever account is signed in then. `account` says whose it is. One with a
+ *     sign-out command (`signOut`) switches account here (`switchAccount`): signed out, its sessions closed, its
+ *     sign-in opened and waited for. Codex and Claude Code are shown in the chat's menu from the start; the others
+ *     once the person connects one or switches it on. Codex is connected from the start, Claude Code once the person
+ *     connects it.
  *   · byok — the app's own agent (Pi, pi-agent.mjs) on the person's own models, each set up on its own: the name the
  *     chat's menu shows, its service (an address on a standard API in one of three formats: the OpenAI Responses API
  *     (…/v1/responses), the OpenAI Chat Completions API (…/v1/chat/completions) or the Anthropic Messages API
@@ -46,10 +49,12 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { PI_APIS, contextLength, modelEffort } from './pi-config.mjs';
 import { agentConnectionIssue } from './agent-connection-issue.mjs';
 
-import { AGENT_DEFINITIONS, AGENT_IDS, OWN_AGENT_IDS, isAgentId } from './agent-definitions.mjs';
+import { AGENT_DEFINITIONS, AGENT_IDS, OWN_AGENT_IDS, isAgentId, offeredOn } from './agent-definitions.mjs';
 export { AGENT_IDS, OWN_AGENT_IDS } from './agent-definitions.mjs';
 export const AGENT_NAMES = Object.freeze(Object.fromEntries(AGENT_IDS.map((id) => [id, AGENT_DEFINITIONS[id].name])));
 const isOwn = (id) => OWN_AGENT_IDS.includes(id);
+/** what this computer is, as an agent's `platforms` name it (offeredOn) */
+const THIS_COMPUTER = `${process.platform}-${process.arch}`;
 
 /** The API formats a key can be for, and the address each starts with. */
 export const BYOK_FORMATS = Object.freeze({
@@ -286,7 +291,7 @@ export function createRoster(deps) {
       if (found.signedIn === false) return { status: live.waiting[id] ? 'waiting' : 'sign-in', ...where };
       return { status: 'ready', ...where, ...(found.account ? { account: { ...found.account } } : {}), ...(found.problem ? { problem: found.problem } : {}),
         ...(found.outdated ? { outdated: { ...found.outdated } } : {}),
-        ...(found.signOut && deps.signOut ? { signOut: true } : {}) };
+        ...(found.signOut && deps.signOut ? { signOut: true } : {}), ...(!found.signOut && found.switchIn ? { switchIn: found.switchIn } : {}) };
     }
     if (choices.disconnected.includes(id)) return { status: 'off' };
     if (!keyed().length) return { status: 'key' };
@@ -294,7 +299,7 @@ export function createRoster(deps) {
   }
 
   function list() {
-    return AGENT_IDS.map((id) => ({
+    return AGENT_IDS.filter((id) => offeredOn(id, THIS_COMPUTER)).map((id) => ({
       id,
       name: AGENT_DEFINITIONS[id].name,
       shown: choices.shown[id] ?? false,
@@ -487,6 +492,18 @@ export function createRoster(deps) {
      */
     async switchAccount(id) {
       if (id === 'openfilm') return deps.openfilm?.switchAccount() ?? { ok: false, error: 'The OpenFilm agent is unavailable.' };
+      /* one that switches in a session of its own (CodeBuddy: /logout there, then its sign-in): its sessions close, so
+         the next message starts on the account signed in then, and that session opens in Terminal. Its "Done" alone
+         changed nothing: nothing said where to switch, and nothing opened (2026-11-30, a Windows report) */
+      const found = isOwn(id) ? local?.find((a) => a.id === id) : null;
+      if (found && !found.signOut && found.switchIn) {
+        delete live.errors[id];
+        cancelSignIn(id);
+        deps.closeSessions(id);
+        const opened = await deps.openSignIn(id);
+        if (!opened.ok) { live.errors[id] = opened.error ?? 'Terminal did not open.'; changed(); return { ok: false, error: live.errors[id] }; }
+        return { ok: true };
+      }
       if (!isOwn(id) || !deps.signOut) return { ok: false, error: `No agent ${id}` };
       delete live.errors[id];
       cancelSignIn(id);

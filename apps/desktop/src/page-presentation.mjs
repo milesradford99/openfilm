@@ -95,7 +95,10 @@ export async function preparePage(contents, url, { loadTimeoutMs = 15_000, waitF
   if (waitForPaint) await paintPage(contents, frameOptions);
 }
 
-/** Wait for the editor's DOM and a refreshed compositor frame, for new documents and resumed native views alike. */
+/**
+ * Wait for the editor's DOM and a refreshed compositor frame, for new documents and resumed native views alike. True
+ * when the compositor gave its frame in time (or cannot be asked), false when it did not.
+ */
 export async function paintPage(contents, { paintTimeoutMs = 500, readySelector = null, readyTimeoutMs = 15_000 } = {}) {
   let timer;
   const timeout = readySelector ? readyTimeoutMs : paintTimeoutMs;
@@ -106,19 +109,97 @@ export async function paintPage(contents, { paintTimeoutMs = 500, readySelector 
       new Promise((resolve) => { timer = setTimeout(() => resolve(false), timeout); }),
     ]);
     if (readySelector && !painted) throw new Error('Editor did not become ready');
+    // capturePage can return the last submitted bitmap while the renderer is stuck.
+    if (!painted) return false;
   } finally { clearTimeout(timer); }
   if (contents.isDestroyed()) throw new Error('Page closed while painting');
   // requestAnimationFrame runs before paint. A tiny capture also waits for Chromium's submitted surface, without
   // retaining a full-window bitmap or showing the destination over the outgoing page.
+  let captured = true;
   if (contents.capturePage) {
     try {
-      await Promise.race([
-        contents.capturePage({ x: 0, y: 0, width: 1, height: 1 }, { stayHidden: true }),
-        new Promise(resolve => { timer = setTimeout(resolve, paintTimeoutMs); }),
+      captured = await Promise.race([
+        // A covered view can reject with UnknownVizError. As with a timeout, check it again once raised.
+        contents.capturePage({ x: 0, y: 0, width: 1, height: 1 }, { stayHidden: true }).then(image => !image.isEmpty(), () => false),
+        new Promise(resolve => { timer = setTimeout(() => resolve(false), paintTimeoutMs); }),
       ]);
     } finally { clearTimeout(timer); }
     if (contents.isDestroyed()) throw new Error('Page closed while capturing its frame');
   }
+  return captured;
+}
+
+/**
+ * A page just raised shows a picture. One whose compositor gives no frame, a hidden view's surface lost while the
+ * computer was short of memory (Windows raises a loaded tab at once: PIC, 2026-12-02, a black window that answered
+ * nothing until the app was restarted), is asked to draw again, then loaded anew; each said in the log. `visible`:
+ * whether the page is still the one shown in a window in front (a window covered or minimized draws nothing, rightly).
+ * Says what was done: 'painted', 'redrawn', 'reloaded', or 'left' (no longer shown, nothing done).
+ */
+export async function keepPainted(contents, { visible = () => true, firstMs = 2_000, againMs = 4_000, readySelector = null, log = () => {} } = {}) {
+  const frame = async (ms) => {
+    if (contents.isDestroyed()) return false;
+    try {
+      return await paintPage(contents, { paintTimeoutMs: ms, readySelector, readyTimeoutMs: ms });
+    } catch {
+      // A live view can reject a capture when it has lost its surface. Treat it like a missing frame.
+      return false;
+    }
+  };
+  if (await frame(firstMs)) return 'painted';
+  if (!visible() || contents.isDestroyed()) return 'left';
+  log('page: raised without a frame; asked to draw again\n');
+  contents.invalidate?.();
+  if (await frame(againMs)) return 'redrawn';
+  if (!visible() || contents.isDestroyed() || contents.isLoadingMainFrame?.()) return 'left';
+  log('page: still no frame; loaded again\n');
+  contents.reload();
+  return 'reloaded';
+}
+
+/** The checks of each page running now (keepPaintedOnce). */
+const checking = new WeakMap();
+
+/** keepPainted, one check at a time for a page: one asked while another runs is that one. */
+export function keepPaintedOnce(contents, options) {
+  let running = checking.get(contents);
+  if (!running) {
+    running = keepPainted(contents, options).finally(() => checking.delete(contents));
+    checking.set(contents, running);
+  }
+  return running;
+}
+
+/**
+ * Windows whose page may have lost what it drew into (the GPU process gone, the window back from the Dock, the computer
+ * awake or unlocked, a screen added or taken away), each checked for a picture once it is in front: at once when it
+ * is, else when it next takes the focus. A window behind or minimized draws nothing, rightly, and is not checked
+ * until then. A Mac user's window on 0.5.5 went black now and then, and nothing in the log said why (2026-12-10).
+ * `check(window, why)` does the checking (keepPaintedOnce on the page it shows).
+ */
+export function createPictureChecks({ check }) {
+  const pending = new WeakMap();
+  const run = (w) => {
+    const why = pending.get(w);
+    if (why === undefined) return false;
+    if (w.isDestroyed()) { pending.delete(w); return false; }
+    if (!w.isVisible() || w.isMinimized() || !w.isFocused()) return false;
+    pending.delete(w);
+    check(w, why);
+    return true;
+  };
+  return {
+    /** These windows' pages are to be checked, for `why` (said in the log if one shows nothing). */
+    suspect(windows, why) {
+      for (const w of windows) {
+        if (!w || w.isDestroyed()) continue;
+        if (!pending.has(w)) pending.set(w, why);
+        run(w);
+      }
+    },
+    /** A window took the focus: its page checked if it was to be. */
+    focused: run,
+  };
 }
 
 /** Runs inside the loaded page. A hidden/throttled renderer may not produce animation frames. */
