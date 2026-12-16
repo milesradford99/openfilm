@@ -14,7 +14,7 @@
  *
  * 找 catbus 的顺序：环境变量 CATBUS_BIN（可以是 "node /path/to/catbus/dist/cli/main.js"）→ PATH 里的 catbus → npx catbus-cli。
  * 素材库位置：环境变量 OPENFILM_SAVED → OpenFilm 设置里选的 Saved 文件夹 → 默认位置。网络素材放在 Saved/网络素材/ 下，
- * OpenFilm 的 `openfilm get my-media` 按文件名和文件夹名就能搜到。
+ * OpenFilm 的 `openfilm media get my-media` 按文件名和文件夹名就能搜到。
  */
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -240,7 +240,7 @@ async function cmdTake(/** @type {string[]} */ pos, /** @type {Record<string, st
     await writeFile(final + SIDE, JSON.stringify(record, null, 2) + '\n');
     await appendFile(join(await libraryDir(), 'index.jsonl'), JSON.stringify({ ...record, path: relative(await libraryDir(), final) }) + '\n');
     console.log(`已入库：${final}`);
-    console.log(`在项目里用：openfilm get my-media --prompt "${slug(title).slice(0, 20)}"，再 --take <id>`);
+    console.log(`在项目里用：openfilm media get my-media --prompt "${slug(title).slice(0, 20)}"，再 --take <id>`);
   } finally {
     await rm(tmp, { recursive: true, force: true });
   }

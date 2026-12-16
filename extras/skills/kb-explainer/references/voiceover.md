@@ -22,7 +22,7 @@
 - 每片有稳定编号（如 `S3-07`），编号跟着稿子的段落走，改稿时不重新编号，新增的片用新编号插入。
 - 每片的音频单独存一个文件，文件名带内容指纹：`assets/audio/vo/S3-07_<指纹前 8 位>.wav`。OpenFilm 固定把配音放在 `assets/audio/vo/`，`--out` 只收不带文件夹、不带扩展名的名字（如 `--out S3-07_ab12cd34`）。
 - 指纹 = 文本、音色、模型一起算的哈希。任何一项变了，这一片才需要重配，其余片直接沿用。
-- 语速不进指纹：`openfilm get tts` 没有 `--speed`，调速写在 `film.html` 的 `<audio speed="1.1">` 上，字幕跟着走。
+- 语速不进指纹：`openfilm media get tts` 没有 `--speed`，调速写在 `film.html` 的 `<audio speed="1.1">` 上，字幕跟着走。
 - 片与片之间的停顿**不放在音频里**，由时间线控制（默认句间 0.25 秒、章节间 0.6 秒）。调节奏不用重配。
 - 清单文件 `assets/audio/vo/manifest.json` 记录每片：编号、文本、指纹、音色、模型、文件、时长、生成时间。
 
@@ -30,12 +30,12 @@
 
 - 默认 provider 已设为 `qwen-mlx`（也可显式加 `--via qwen-mlx`）：
   ```bash
-  openfilm get tts --via qwen-mlx --out S1-01_<指纹前8位> --voice female --text "这一片的口播文本。"
-  openfilm get tts --via qwen-mlx --out S1-02_<指纹前8位> --voice male --text "男声这一片的口播文本。"
+  openfilm media get tts --via qwen-mlx --out S1-01_<指纹前8位> --voice female --text "这一片的口播文本。"
+  openfilm media get tts --via qwen-mlx --out S1-02_<指纹前8位> --voice male --text "男声这一片的口播文本。"
   ```
 - 查看本地可用音色：
   ```bash
-  openfilm get voice --via qwen-mlx
+  openfilm media get voice --via qwen-mlx
   ```
 - 后台 worker 会常驻 5 分钟复用已加载的模型，连续配多片时只有第一片需要加载模型，后续每片几秒完成。
 - 每次合成会自动按句切分、裁掉首尾多余静音，并用 3D-Speaker 声纹模型检查是否跑音（不达标时自动换种子最多重试 3 次）。
