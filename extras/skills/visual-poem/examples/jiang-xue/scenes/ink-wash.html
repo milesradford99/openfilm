@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<!-- 场景：水墨。宣纸底，几层淡墨远山从雾里浮出来，山脚的雾慢慢飘，江面有一叶小舟。配宣纸主题（palette-paper）。
+     data-loop：循环周期；data-seed：换山形；data-boat：0 去掉小舟；data-snow：江雪这类诗可以加一点雪（0–1）；
+     data-horizon：江面的高度（0–1，默认 .78）；data-peaks：山的位置 left | right | both。 -->
+<link rel="stylesheet" href="theme.css">
+<style>html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: transparent; }</style>
+</head>
+<body>
+<main data-scene="ink-wash" data-loop="24" data-seed="3" data-boat="1" data-snow="0.5" data-horizon="0.78" data-peaks="left"></main>
+<script type="module">
+import { scene, rng, fbm, noise1, canvas, blurred, grain, TAU, mod, clamp, rgbToken } from './vp-scene.js';
+
+let paper, mountains, mists, boat, flakes, grainC, horizon, boatX;
+
+scene({
+  setup({ W, H, D, loop, seed, unit: u }) {
+    const r = rng(seed);
+    const pap = rgbToken('--bg-rgb', [236, 229, 214]);
+    const ink = [28, 26, 24];
+    horizon = H * Number(D.horizon || 0.78);
+
+    // 宣纸：底色加一点纤维和斑驳
+    paper = canvas(W, H);
+    const px = paper.getContext('2d');
+    px.fillStyle = `rgb(${pap.join(' ')})`; px.fillRect(0, 0, W, H);
+    const fib = canvas(W / 2, H / 2), fx = fib.getContext('2d');
+    for (let i = 0; i < 2600; i++) { // 纤维
+      fx.strokeStyle = `rgb(120 100 70 / ${0.02 + r() * 0.04})`; fx.lineWidth = 0.6;
+      const x = r() * fib.width, y = r() * fib.height, a = r() * TAU, l = 4 + r() * 18;
+      fx.beginPath(); fx.moveTo(x, y); fx.quadraticCurveTo(x + Math.cos(a + 0.6) * l * 0.5, y + Math.sin(a + 0.6) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l); fx.stroke();
+    }
+    px.drawImage(fib, 0, 0, W, H);
+    const blot = canvas(W / 8, H / 8), bx = blot.getContext('2d'); // 大块的明暗斑驳
+    for (let i = 0; i < 40; i++) { bx.fillStyle = `rgb(150 130 100 / ${0.025 + r() * 0.03})`; bx.beginPath(); bx.arc(r() * blot.width, r() * blot.height, 6 + r() * 20, 0, TAU); bx.fill(); }
+    px.drawImage(blurred(blot, 6, 1), 0, 0, W, H);
+
+    // 远山：每层是一道山脊，往下渐淡到雾里；越远越淡越虚
+    mountains = canvas(W, H);
+    const mx = mountains.getContext('2d');
+    const side = D.peaks || 'left';
+    const layers = [
+      { top: 0.4, amp: 0.2, a: 0.16, blur: 7, f: 1.6, fade: 0.2 },
+      { top: 0.5, amp: 0.17, a: 0.28, blur: 3, f: 2.3, fade: 0.17 },
+      { top: 0.6, amp: 0.12, a: 0.5, blur: 1.2, f: 3.2, fade: 0.13 },
+    ];
+    layers.forEach((L, li) => {
+      const n = fbm(seed * 7 + li * 11, 5), m2 = noise1(seed * 3 + li);
+      const env = (x) => { // 山集中在一侧，另一侧留白
+        const k = x / W;
+        const e = side === 'right' ? k : side === 'both' ? 1 - Math.abs(k - 0.5) * 1.3 : 1 - k;
+        return clamp(e * 1.25 - 0.08 + li * 0.08);
+      };
+      const yAt = (x) => H * (L.top + L.amp * (1 - env(x) * (0.65 + 0.35 * n((x / W) * L.f + li))));
+      const c = canvas(W, H), cx = c.getContext('2d');
+      cx.beginPath(); cx.moveTo(0, H);
+      for (let x = 0; x <= W; x += 3) cx.lineTo(x, yAt(x));
+      cx.lineTo(W, H); cx.closePath();
+      cx.fillStyle = `rgb(${ink.join(' ')} / ${L.a})`; cx.fill();
+      // 山脊那一下墨最浓：沿脊线再压一道
+      cx.save(); cx.clip();
+      cx.strokeStyle = `rgb(${ink.join(' ')} / ${L.a * 0.9})`; cx.lineWidth = (14 - li * 3) * u;
+      cx.beginPath(); for (let x = 0; x <= W; x += 3) cx.lineTo(x, yAt(x) + 5 * u + m2(x / (40 * u)) * 3 * u); cx.stroke();
+      // 皴：山体里几道短的竖向墨痕
+      for (let i = 0; i < 160; i++) {
+        const x = r() * W, y0 = yAt(x) + r() * H * 0.08;
+        cx.strokeStyle = `rgb(${ink.join(' ')} / ${0.03 + r() * 0.06})`; cx.lineWidth = (1 + r() * 2.5) * u;
+        cx.beginPath(); cx.moveTo(x, y0); cx.lineTo(x + (r() - 0.5) * 10 * u, y0 + (20 + r() * 60) * u); cx.stroke();
+      }
+      cx.restore();
+      // 往下淡出：山脚没在雾里
+      cx.globalCompositeOperation = 'destination-in';
+      const g = cx.createLinearGradient(0, H * (L.top - L.amp * 0.2), 0, H * (L.top + L.amp + L.fade));
+      g.addColorStop(0, 'rgb(0 0 0 / 1)'); g.addColorStop(0.55, 'rgb(0 0 0 / .85)'); g.addColorStop(1, 'rgb(0 0 0 / 0)');
+      cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+      mx.drawImage(L.blur ? blurred(c, L.blur * u, 0.5) : c, 0, 0);
+    });
+    // 江面：几道很淡的横向水纹
+    for (let i = 0; i < 14; i++) {
+      const y = horizon + (i / 14) * (H - horizon) * 0.9 + r() * 12 * u, x0 = r() * W * 0.8, l = (60 + r() * 260) * u;
+      mx.strokeStyle = `rgb(${ink.join(' ')} / ${0.05 + r() * 0.06})`; mx.lineWidth = (1 + r() * 1.5) * u;
+      mx.beginPath(); mx.moveTo(x0, y); mx.lineTo(x0 + l, y + (r() - 0.5) * 3 * u); mx.stroke();
+    }
+
+    // 雾带：几条横向的淡白，各自以不同速度飘，每圈正好走整数个画面宽
+    mists = Array.from({ length: 5 }, (_, i) => {
+      const c = canvas(W * 1.2, 320 * u), x = c.getContext('2d');
+      for (let k = 0; k < 7; k++) { x.fillStyle = `rgb(${pap.join(' ')} / ${0.35 + r() * 0.3})`; x.beginPath(); x.ellipse(c.width * (0.2 + r() * 0.6), c.height / 2, c.width * (0.1 + r() * 0.14), c.height * (0.1 + r() * 0.08), 0, 0, TAU); x.fill(); }
+      const img = blurred(c, 34 * u, 0.25), ix = img.getContext('2d');
+      ix.globalCompositeOperation = 'destination-in'; // 四边羽化，不留硬边
+      ix.save(); ix.translate(img.width / 2, img.height / 2); ix.scale(img.width / img.height, 1);
+      const fe = ix.createRadialGradient(0, 0, 0, 0, 0, img.height / 2);
+      fe.addColorStop(0, 'rgb(0 0 0 / 1)'); fe.addColorStop(0.55, 'rgb(0 0 0 / .7)'); fe.addColorStop(1, 'rgb(0 0 0 / 0)');
+      ix.fillStyle = fe; ix.fillRect(-img.height / 2, -img.height / 2, img.height, img.height); ix.restore();
+      return { img, y: H * (0.5 + i * 0.065 + r() * 0.03), x0: r(), dir: i % 2 ? 1 : -1, trips: 1 };
+    });
+
+    // 小舟和蓑笠翁：几笔焦墨
+    if (D.boat !== '0') {
+      boat = canvas(220 * u, 120 * u);
+      const b = boat.getContext('2d'), s = u;
+      b.fillStyle = `rgb(${ink.join(' ')} / .82)`; b.strokeStyle = `rgb(${ink.join(' ')} / .82)`; b.lineCap = 'round';
+      b.beginPath(); b.moveTo(18 * s, 86 * s); b.quadraticCurveTo(110 * s, 104 * s, 200 * s, 82 * s); b.quadraticCurveTo(110 * s, 92 * s, 18 * s, 86 * s); b.fill(); // 船身
+      b.beginPath(); b.moveTo(92 * s, 60 * s); b.lineTo(120 * s, 60 * s); b.lineTo(106 * s, 49 * s); b.closePath(); b.fill(); // 斗笠
+      b.beginPath(); b.ellipse(106 * s, 74 * s, 10 * s, 14 * s, 0, 0, TAU); b.fill(); // 蓑衣
+      b.lineWidth = 1.6 * s; b.beginPath(); b.moveTo(116 * s, 68 * s); b.quadraticCurveTo(160 * s, 40 * s, 200 * s, 22 * s); b.stroke(); // 钓竿
+      b.lineWidth = 0.8 * s; b.strokeStyle = `rgb(${ink.join(' ')} / .45)`; b.beginPath(); b.moveTo(200 * s, 22 * s); b.lineTo(203 * s, 92 * s); b.stroke(); // 钓线
+      boatX = W * (side === 'right' ? 0.2 : 0.58);
+    }
+
+    const amount = Number(D.snow || 0);
+    flakes = Array.from({ length: Math.round(260 * amount) }, () => ({ x0: r() * W, y0: r(), size: (1.4 + r() * 2.6) * u, trips: 2 + Math.floor(r() * 3), sway: (8 + r() * 18) * u, ph: r() * TAU }));
+    grainC = grain(W, H, seed + 9, 14);
+  },
+
+  draw(ctx, t, { W, H, loop, unit: u }) {
+    const ph = t / loop;
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    ctx.drawImage(paper, 0, 0);
+    ctx.drawImage(mountains, 0, 0);
+    for (const m of mists) {
+      const span = m.img.width + W;
+      const x = mod(m.x0 * span + m.dir * ph * m.trips * span, span) - m.img.width;
+      ctx.globalAlpha = 0.85; ctx.drawImage(m.img, x, m.y - m.img.height / 2);
+    }
+    ctx.globalAlpha = 1;
+    if (boat) { // 小舟随水轻轻起伏
+      const bob = Math.sin(TAU * 2 * ph) * 3 * u, tilt = Math.sin(TAU * 2 * ph + 1) * 0.012;
+      ctx.save(); ctx.translate(boatX + boat.width / 2, horizon + bob); ctx.rotate(tilt);
+      ctx.drawImage(boat, -boat.width / 2, -boat.height * 0.8); ctx.restore();
+      ctx.strokeStyle = 'rgb(28 26 24 / .12)'; ctx.lineWidth = 1.2 * u; // 船下的水纹
+      for (let k = 0; k < 3; k++) { const w = (60 + k * 40) * u, y = horizon + (8 + k * 9) * u + bob * 0.3; ctx.beginPath(); ctx.moveTo(boatX + boat.width / 2 - w, y); ctx.lineTo(boatX + boat.width / 2 + w * 0.8, y); ctx.stroke(); }
+    }
+    if (flakes.length) {
+      ctx.fillStyle = 'rgb(255 255 255 / .9)';
+      for (const f of flakes) {
+        const span = H + 20; const y = mod(f.y0 * span + ph * f.trips * span, span) - 10;
+        const x = mod(f.x0 + f.sway * Math.sin(TAU * 2 * ph + f.ph), W);
+        ctx.beginPath(); ctx.arc(x, y, f.size / 2, 0, TAU); ctx.fill();
+      }
+    }
+    const k = Math.floor(t * 12);
+    ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = 0.25;
+    ctx.drawImage(grainC, -(k * 37 % 61), -(k * 53 % 67), W + 70, H + 70);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  },
+});
+</script>
+</body>
+</html>

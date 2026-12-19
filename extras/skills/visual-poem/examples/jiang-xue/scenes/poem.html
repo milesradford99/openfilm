@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<!-- 古诗：竖排，从右往左，一笔一笔写出来。改字直接改 .vp-line 里的文字，改完跑 scripts/strokes.mjs 补笔画数据。
+     data-look：glass（写在起雾的玻璃上）| ink（纸上墨迹）| plain
+     data-reveal：write（逐笔书写）| ink（晕染显字）
+     时间参数（秒，都可省）：data-start data-char-base data-per-stroke data-line-gap data-accent-slow data-seal-gap data-hold data-outro data-duration
+     data-accent 放在想让观众记住的那一句上：盖章后其他句变淡，只留它。 -->
+<link rel="stylesheet" href="vp.css">
+</head>
+<body>
+<main style="align-items:flex-start;padding-top:13vh" class="vp-poem" data-layout="vertical" data-look="ink" data-reveal="write" data-seed="7">
+  <div class="vp-body">
+    <div class="vp-head"><span class="vp-title">江雪</span><span class="vp-author">柳宗元</span></div>
+    <p class="vp-line">千山鸟飞绝</p>
+    <p class="vp-line">万径人踪灭</p>
+    <p class="vp-line">孤舟蓑笠翁</p>
+    <p class="vp-line" data-accent>独钓寒江雪</p>
+    <div class="vp-tail"><span class="vp-seal rough">夜读</span></div>
+  </div>
+</main>
+<script type="module" src="vp.js"></script>
+</body>
+</html>

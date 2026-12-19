@@ -1,0 +1,9 @@
+/* 字体：宋。思源宋体（SIL OFL 1.1）。适合晕染显字的现代短句，不适合逐笔书写（笔画数据是楷体）。 */
+@import url("https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;900&display=block");
+:root {
+  --type: "song";
+  --f-poem: "Noto Serif SC", "Songti SC", serif;
+  --f-meta: "Noto Serif SC", "Songti SC", serif;
+  --f-seal: "Noto Serif SC", serif;
+  --w-poem: 600;
+}

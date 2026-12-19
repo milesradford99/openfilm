@@ -1,0 +1,18 @@
+{
+  "requires": [
+    "film"
+  ],
+  "category": "recipe",
+  "cost": "free",
+  "difficulty": 1,
+  "ease": 5,
+  "icon": "feather",
+  "title": {
+    "zh-CN": "视觉诗",
+    "en": "Visual poem"
+  },
+  "summary": {
+    "zh-CN": "15–40 秒竖屏视觉诗：古诗逐笔写在代码生成的雨窗、雪夜、水墨场景上，短句逐字晕染；不配音，声音全部代码合成。",
+    "en": "15–40 s vertical visual poems: classical Chinese poems written stroke by stroke over generated rain, snow and ink-wash scenes; no narration, all sound synthesized."
+  }
+}

@@ -1,0 +1,10 @@
+/* 字体：楷。霞鹜文楷（SIL OFL 1.1，可免费商用）。逐笔书写的字形来自 Make Me a Hanzi 的楷体笔画，两者气质一致。 */
+@import url("https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css");
+@import url("https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-bold.css");
+:root {
+  --type: "kai";
+  --f-poem: "LXGW WenKai", "Kaiti SC", "STKaiti", serif;
+  --f-meta: "LXGW WenKai", "Kaiti SC", serif;
+  --f-seal: "LXGW WenKai", "Kaiti SC", serif;
+  --w-poem: 400;
+}
