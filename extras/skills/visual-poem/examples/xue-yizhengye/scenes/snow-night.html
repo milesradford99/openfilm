@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<!-- 场景：雪夜。月光下的远山和松林，雪分远、中、近三层落下，近处的雪是虚的大雪片。
+     data-layer：all（整幅）| far（只有山和远、中两层雪，放在诗句下面）| near（只有近处的虚雪片，透明底，放在诗句上面，做出前后景深）
+     data-loop：循环周期；data-seed：换山形和雪花排布；data-snow：雪量（1 为默认）；data-wind：风（-1 到 1，正数往右飘）；data-moon：0 关掉月亮。 -->
+<link rel="stylesheet" href="theme.css">
+<style>html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: transparent; }</style>
+</head>
+<body>
+<main data-scene="snow-night" data-layer="far" data-loop="24" data-seed="5" data-snow="1" data-wind="0.25" data-moon="1"></main>
+<script type="module">
+import { scene, rng, fbm, canvas, blurred, grain, TAU, mod, clamp, rgbToken } from './vp-scene.js';
+
+let backdrop, flakes, sprite, grainC, vignette;
+
+scene({
+  setup({ W, H, D, loop, seed, layer, unit: u }) {
+    const r = rng(seed);
+    const base = rgbToken('--bg-rgb', [9, 11, 15]);
+    const C = (a) => a.map((v) => Math.round(v)).join(' ');
+
+    if (layer !== 'near') {
+      // 天空：上深下浅，偏一点冷蓝
+      const bg = canvas(W, H), x = bg.getContext('2d');
+      const sky = x.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, `rgb(${C(base.map((v, i) => v + [2, 5, 10][i]))})`);
+      sky.addColorStop(0.62, `rgb(${C(base.map((v, i) => v + [18, 24, 34][i]))})`);
+      sky.addColorStop(1, `rgb(${C(base.map((v, i) => v + [10, 13, 19][i]))})`);
+      x.fillStyle = sky; x.fillRect(0, 0, W, H);
+      if (D.moon !== '0') { // 月亮：藏在薄云后面，只是一团亮
+        const mx0 = W * (0.24 + r() * 0.1), my = H * 0.15, mr = 30 * u;
+        const halo = x.createRadialGradient(mx0, my, 0, mx0, my, mr * 9);
+        halo.addColorStop(0, 'rgb(220 228 240 / .16)'); halo.addColorStop(0.4, 'rgb(220 228 240 / .05)'); halo.addColorStop(1, 'rgb(220 228 240 / 0)');
+        x.fillStyle = halo; x.fillRect(0, 0, W, H);
+        const disc = canvas(mr * 6, mr * 6), dx = disc.getContext('2d'); // 薄云后的月亮：边缘发虚
+        dx.fillStyle = 'rgb(226 232 240 / .5)'; dx.beginPath(); dx.arc(mr * 3, mr * 3, mr, 0, TAU); dx.fill();
+        x.drawImage(blurred(disc, 3 * u, 1), mx0 - mr * 3, my - mr * 3);
+      }
+      // 远山三层：越远越淡越虚，山顶有积雪的亮边
+      const ridges = [
+        { base: 0.7, amp: 0.2, light: 30, blur: 5, freq: 2.4 },
+        { base: 0.77, amp: 0.13, light: 17, blur: 2, freq: 3.6 },
+        { base: 0.84, amp: 0.07, light: 8, blur: 0, freq: 5.5 },
+      ];
+      ridges.forEach((g, gi) => {
+        // 山峰：用“脊状噪声”（1 - |噪声|）叠两层，得到尖一点的峰，而不是平缓的土包
+        const n1 = fbm(seed * 13 + gi * 5, 4), n2 = fbm(seed * 29 + gi * 3, 3);
+        const ridge = (x) => { const a = 1 - Math.abs(n1(x * g.freq + gi * 3.1)), b = 1 - Math.abs(n2(x * g.freq * 2.3 + 7)); return clamp(a * a * 0.75 + b * b * 0.35 - 0.1); };
+        const yAt = (px) => H * (g.base - g.amp * ridge(px / W));
+        const layerC = canvas(W, H), lx = layerC.getContext('2d');
+        lx.beginPath(); lx.moveTo(0, H);
+        for (let px = 0; px <= W; px += 3) lx.lineTo(px, yAt(px));
+        lx.lineTo(W, H); lx.closePath();
+        // 山顶积雪偏亮，往下变暗
+        const fill = lx.createLinearGradient(0, H * (g.base - g.amp), 0, H * (g.base + 0.06));
+        fill.addColorStop(0, `rgb(${C(base.map((v, i) => v + g.light * 1.6 + [8, 11, 16][i]))})`);
+        fill.addColorStop(1, `rgb(${C(base.map((v, i) => v + g.light * 0.35 + [2, 3, 5][i]))})`);
+        lx.fillStyle = fill; lx.fill();
+        x.drawImage(g.blur ? blurred(layerC, g.blur * u, 0.5) : layerC, 0, 0);
+      });
+      // 近处松林剪影
+      const trees = canvas(W, H), tx = trees.getContext('2d');
+      tx.fillStyle = `rgb(${C(base.map((v) => v * 0.55))})`;
+      const nT = Math.round(W / (22 * u));
+      for (let i = 0; i < nT; i++) {
+        const cx = (i + r() * 0.8) * (W / nT), h = (60 + r() * 150) * u, w = h * (0.32 + r() * 0.1), y0 = H * 0.905 + r() * 16 * u;
+        for (let k = 0; k < 5; k++) { // 一棵松：几层三角叠起来
+          const yy = y0 - (h * k) / 5, ww = w * (1 - k / 6);
+          tx.beginPath(); tx.moveTo(cx - ww / 2, yy); tx.lineTo(cx, yy - h * 0.38); tx.lineTo(cx + ww / 2, yy); tx.closePath(); tx.fill();
+        }
+      }
+      x.drawImage(blurred(trees, 1.2 * u, 0.5), 0, 0);
+      // 地上的积雪：被月光照着，比树和天都亮一点，边缘起伏
+      const gn = fbm(seed * 41, 3);
+      x.beginPath(); x.moveTo(0, H);
+      for (let px = 0; px <= W; px += 4) x.lineTo(px, H * 0.9 + gn(px / (W / 3)) * 14 * u);
+      x.lineTo(W, H); x.closePath();
+      const ground = x.createLinearGradient(0, H * 0.89, 0, H);
+      ground.addColorStop(0, `rgb(${C(base.map((v, i) => v + [52, 58, 70][i]))})`); ground.addColorStop(1, `rgb(${C(base.map((v, i) => v + [26, 30, 38][i]))})`);
+      x.fillStyle = ground; x.fill();
+      backdrop = bg;
+      vignette = canvas(W, H);
+      const vx = vignette.getContext('2d'), vg = vx.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.32, W / 2, H / 2, Math.hypot(W, H) * 0.6);
+      vg.addColorStop(0, 'rgb(0 0 0 / 0)'); vg.addColorStop(1, 'rgb(0 0 0 / .55)');
+      vx.fillStyle = vg; vx.fillRect(0, 0, W, H);
+      grainC = grain(W, H, seed + 3, 20);
+    }
+
+    // 雪花：每片在一个循环里正好落下整数趟，第 0 秒和第 loop 秒位置相同
+    const amount = Number(D.snow || 1) * (W * H) / (1080 * 1920);
+    const layers = layer === 'near' ? ['near'] : layer === 'far' ? ['far', 'mid'] : ['far', 'mid', 'near'];
+    const spec = { far: { n: 420, size: [1, 2.2], trips: [2, 3], a: [0.35, 0.7] }, mid: { n: 160, size: [2.4, 4.2], trips: [3, 5], a: [0.55, 0.9] }, near: { n: 16, size: [14, 30], trips: [5, 8], a: [0.25, 0.5] } };
+    flakes = [];
+    for (const name of layers) {
+      const s = spec[name];
+      for (let i = 0; i < Math.round(s.n * amount); i++) {
+        const lo = s.trips[0], hi = s.trips[1];
+        flakes.push({ layer: name, x0: r() * W, y0: r(), size: (s.size[0] + r() * (s.size[1] - s.size[0])) * u, trips: lo + Math.floor(r() * (hi - lo + 1)), a: s.a[0] + r() * (s.a[1] - s.a[0]),
+          sway: (6 + r() * 22) * u * (name === 'near' ? 2 : 1), swayK: 1 + Math.floor(r() * 3), ph: r() * TAU, drift: Math.round((Number(D.wind ?? 0.25) * (name === 'far' ? 0.5 : 1)) * (1 + r())) });
+      }
+    }
+    // 近处的虚雪片用同一张预先模糊好的贴图
+    sprite = canvas(64, 64);
+    const px = sprite.getContext('2d'), g = px.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgb(236 240 246 / 1)'); g.addColorStop(0.45, 'rgb(236 240 246 / .55)'); g.addColorStop(1, 'rgb(236 240 246 / 0)');
+    px.fillStyle = g; px.fillRect(0, 0, 64, 64);
+  },
+
+  draw(ctx, t, { W, H, loop, layer }) {
+    ctx.clearRect(0, 0, W, H);
+    if (backdrop) ctx.drawImage(backdrop, 0, 0);
+    const ph = t / loop;
+    ctx.fillStyle = 'rgb(236 240 246)';
+    for (const f of flakes) {
+      const span = H + f.size * 4;
+      const y = mod(f.y0 * span + ph * f.trips * span, span) - f.size * 2;
+      const x = mod(f.x0 + f.sway * Math.sin(TAU * f.swayK * ph + f.ph) + ph * f.drift * W, W);
+      if (f.layer === 'near') { ctx.globalAlpha = f.a; ctx.drawImage(sprite, x - f.size, y - f.size, f.size * 2, f.size * 2); }
+      else { ctx.globalAlpha = f.a; ctx.beginPath(); ctx.arc(x, y, f.size / 2, 0, TAU); ctx.fill(); }
+    }
+    ctx.globalAlpha = 1;
+    if (vignette && layer !== 'near') {
+      ctx.drawImage(vignette, 0, 0);
+      const k = Math.floor(t * 12);
+      ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = 0.45;
+      ctx.drawImage(grainC, -(k * 37 % 61), -(k * 53 % 67), W + 70, H + 70);
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    }
+  },
+});
+</script>
+</body>
+</html>

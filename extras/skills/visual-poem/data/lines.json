@@ -1,0 +1,12 @@
+{
+  "_note": "原创短句草稿（Claude 起草，供挑选和改写；用之前请用户点头）。写法见 references/writing.md。不用现代作家的名句：大多还在版权期内。",
+  "lines": [
+    { "scene": "snow-night", "accent": 2, "lines": ["下了一整夜的雪，", "没有一片", "落在同一个地方。"] },
+    { "scene": "rain-window", "accent": 2, "lines": ["窗上的字", "是写给谁的，", "雾一散就忘了。"] },
+    { "scene": "rain-window", "accent": 2, "lines": ["雨停了很久，", "屋檐还在", "一滴一滴地落。"] },
+    { "scene": "ink-wash", "accent": 2, "lines": ["山不说话，", "云替它", "走了很远的路。"] },
+    { "scene": "ink-wash", "accent": 2, "lines": ["你说的那条河，", "我后来去过，", "它一直在走。"] },
+    { "scene": "snow-night", "accent": 2, "lines": ["月亮没有变，", "是看它的人", "换了地方。"] },
+    { "scene": "rain-window", "accent": 2, "lines": ["风把门带上的时候，", "我以为", "有人来过。"] }
+  ]
+}

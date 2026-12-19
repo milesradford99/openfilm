@@ -1,0 +1,20 @@
+{
+  "_note": "精选古诗，按通行版本（人教版语文教材 / 《唐诗三百首》常见本）录入，已逐字校对。scene 是推荐场景，accent 是推荐的重点句（从 0 数）。用这里没有的诗时，先对照两个来源校一遍（如 chinese-poetry 仓库和古诗文网），再写进诗句页。scripts/check-poem.mjs 会拿诗句页和这份清单逐字比对。",
+  "poems": [
+    { "title": "夜雨寄北", "author": "李商隐", "dynasty": "唐", "scene": "rain-window", "accent": 2, "lines": ["君问归期未有期", "巴山夜雨涨秋池", "何当共剪西窗烛", "却话巴山夜雨时"] },
+    { "title": "春夜喜雨", "author": "杜甫", "dynasty": "唐", "scene": "rain-window", "accent": 3, "lines": ["好雨知时节", "当春乃发生", "随风潜入夜", "润物细无声", "野径云俱黑", "江船火独明", "晓看红湿处", "花重锦官城"] },
+    { "title": "春晓", "author": "孟浩然", "dynasty": "唐", "scene": "rain-window", "accent": 3, "lines": ["春眠不觉晓", "处处闻啼鸟", "夜来风雨声", "花落知多少"] },
+    { "title": "清明", "author": "杜牧", "dynasty": "唐", "scene": "rain-window", "accent": 1, "lines": ["清明时节雨纷纷", "路上行人欲断魂", "借问酒家何处有", "牧童遥指杏花村"] },
+    { "title": "江雪", "author": "柳宗元", "dynasty": "唐", "scene": "ink-wash", "accent": 3, "lines": ["千山鸟飞绝", "万径人踪灭", "孤舟蓑笠翁", "独钓寒江雪"] },
+    { "title": "逢雪宿芙蓉山主人", "author": "刘长卿", "dynasty": "唐", "scene": "snow-night", "accent": 3, "lines": ["日暮苍山远", "天寒白屋贫", "柴门闻犬吠", "风雪夜归人"] },
+    { "title": "问刘十九", "author": "白居易", "dynasty": "唐", "scene": "snow-night", "accent": 3, "lines": ["绿蚁新醅酒", "红泥小火炉", "晚来天欲雪", "能饮一杯无"] },
+    { "title": "夜雪", "author": "白居易", "dynasty": "唐", "scene": "snow-night", "accent": 3, "lines": ["已讶衾枕冷", "复见窗户明", "夜深知雪重", "时闻折竹声"] },
+    { "title": "鹿柴", "author": "王维", "dynasty": "唐", "scene": "ink-wash", "accent": 0, "lines": ["空山不见人", "但闻人语响", "返景入深林", "复照青苔上"] },
+    { "title": "竹里馆", "author": "王维", "dynasty": "唐", "scene": "ink-wash", "accent": 3, "lines": ["独坐幽篁里", "弹琴复长啸", "深林人不知", "明月来相照"] },
+    { "title": "山居秋暝", "author": "王维", "dynasty": "唐", "scene": "ink-wash", "accent": 2, "lines": ["空山新雨后", "天气晚来秋", "明月松间照", "清泉石上流", "竹喧归浣女", "莲动下渔舟", "随意春芳歇", "王孙自可留"] },
+    { "title": "寻隐者不遇", "author": "贾岛", "dynasty": "唐", "scene": "ink-wash", "accent": 3, "lines": ["松下问童子", "言师采药去", "只在此山中", "云深不知处"] },
+    { "title": "独坐敬亭山", "author": "李白", "dynasty": "唐", "scene": "ink-wash", "accent": 2, "lines": ["众鸟高飞尽", "孤云独去闲", "相看两不厌", "只有敬亭山"] },
+    { "title": "枫桥夜泊", "author": "张继", "dynasty": "唐", "scene": "ink-wash", "accent": 3, "lines": ["月落乌啼霜满天", "江枫渔火对愁眠", "姑苏城外寒山寺", "夜半钟声到客船"] },
+    { "title": "静夜思", "author": "李白", "dynasty": "唐", "scene": "snow-night", "accent": 3, "lines": ["床前明月光", "疑是地上霜", "举头望明月", "低头思故乡"], "variant": "通行本（明代以后）；宋本作“床前看月光……举头望山月”，用通行本即可" }
+  ]
+}

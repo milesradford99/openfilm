@@ -1,0 +1,55 @@
+/* 视觉诗的诗句层。颜色和字体全部来自 theme.css 选的主题，这里只写结构。 */
+@import url("theme.css");
+
+:root {
+  --unit: min(100vw, 100vh);
+  --char: calc(var(--unit) * .08);       /* 一个字的边长：竖屏 1080 宽时约 86px */
+  --char-gap: calc(var(--char) * .14);   /* 同一句里字与字的间距 */
+  --col-gap: calc(var(--char) * .5);    /* 句与句（列与列）的间距 */
+  --meta: calc(var(--char) * .36);       /* 诗题、作者、落款的字号 */
+  --seal: calc(var(--char) * .66);       /* 印章边长 */
+}
+
+html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: transparent; color: var(--c-text); -webkit-font-smoothing: antialiased; }
+
+.vp-poem { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--f-poem); font-weight: var(--w-poem); }
+.vp-body { position: relative; display: flex; translate: var(--shift-x, -2vw) var(--shift-y, -2vh); }
+.vp-line, .vp-head, .vp-tail { position: relative; }
+.vp-ch { position: relative; display: inline-block; width: var(--char); height: var(--char); line-height: var(--char); text-align: center; font-size: calc(var(--char) * .9); vertical-align: top; }
+.vp-ch svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.vp-ch .vp-glyph { display: block; width: 100%; height: 100%; }
+.vp-ch .halo { filter: blur(calc(var(--char) * var(--halo-blur, .025))); }
+.vp-ch .core path, .vp-ch .halo path { fill: none; stroke: var(--c-text); stroke-linecap: round; stroke-linejoin: round; }
+
+/* 竖排：从右往左一列一句，诗题在最右，印章在最左一列的下端 */
+.vp-poem[data-layout="vertical"] .vp-body { writing-mode: vertical-rl; flex-direction: column; flex-wrap: nowrap; }
+.vp-poem[data-layout="vertical"] .vp-line { display: block; margin-block-end: var(--col-gap); }
+.vp-poem[data-layout="vertical"] .vp-line .vp-ch { margin-block: 0; margin-inline-end: var(--char-gap); }
+.vp-poem[data-layout="vertical"] .vp-head { display: block; margin-block-end: calc(var(--col-gap) * 1.15); padding-block-start: calc(var(--char) * .08); }
+.vp-poem[data-layout="vertical"] .vp-tail { display: block; text-align: end; }
+
+/* 横排：现代短句，左对齐到网格，落款在下 */
+.vp-poem[data-layout="horizontal"] { justify-content: flex-start; padding-left: var(--margin, 9vw); align-items: var(--align, center); }
+.vp-poem[data-layout="horizontal"] .vp-body { flex-direction: column; }
+.vp-poem[data-layout="horizontal"] .vp-line { display: block; white-space: nowrap; margin-bottom: calc(var(--char) * .32); }
+.vp-poem[data-layout="horizontal"] .vp-line .vp-ch { margin-right: calc(var(--char-gap) * .35); }
+.vp-poem[data-layout="horizontal"] .vp-head { order: 2; margin-top: calc(var(--char) * .28); }
+.vp-poem[data-layout="horizontal"] .vp-tail { order: 3; margin-top: calc(var(--char) * .45); }
+.vp-poem[data-layout="horizontal"] .vp-ch.punct { width: calc(var(--char) * .55); }
+
+/* 诗题、作者、落款：小、淡、字距拉开 */
+.vp-title, .vp-author { font: 400 var(--meta) var(--f-meta); color: var(--c-dim); letter-spacing: .32em; }
+.vp-poem[data-layout="vertical"] .vp-author { margin-block-start: 0; margin-inline-start: calc(var(--meta) * 1.6); }
+.vp-poem[data-layout="horizontal"] .vp-author { margin-left: calc(var(--meta) * 1.2); }
+
+/* 印章：阴文朱印，四边有一点不齐 */
+.vp-seal { display: inline-grid; place-items: center; width: var(--seal); height: var(--seal); background: var(--c-accent); color: var(--c-seal-text); font: 700 calc(var(--seal) * .36) / 1.02 var(--f-seal); writing-mode: vertical-rl; letter-spacing: 0; border-radius: calc(var(--seal) * .06); opacity: 0; }
+.vp-seal.rough { filter: url(#vp-seal-rough); }
+
+/* 质感：ink 纸上墨迹（边缘有毛）；glass 写在起雾玻璃上（发虚、偏淡、会往下淌）；plain 不加 */
+.vp-poem[data-look="ink"] .core { filter: url(#vp-ink-rough); }
+.vp-poem[data-look="glass"] .vp-line { opacity: .88; }
+.vp-poem[data-look="glass"] .core { filter: blur(calc(var(--char) * .006)); }
+.vp-drip { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.vp-drip line { stroke: var(--c-text); stroke-linecap: round; }
+.vp-drip circle { fill: var(--c-text); }

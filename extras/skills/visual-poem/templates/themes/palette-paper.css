@@ -1,0 +1,14 @@
+/* 配色：宣纸。暖白纸底、焦墨字，朱砂只用在印章。配水墨、山水、留白类场景。 */
+:root {
+  --palette: "paper";
+  --bg-rgb: 236 229 214;
+  --c-text: #1b1916;
+  --c-dim: rgb(27 25 22 / .52);
+  --c-faint: rgb(27 25 22 / .12);
+  --accent-rgb: 166 44 32;
+  --c-accent: rgb(var(--accent-rgb));
+  --c-seal-text: #f4ecdf;
+  --halo: .3;
+  --halo-dry: .08;
+  --halo-blur: .012;                 /* 纸上的晕要紧，不能像投影 */
+}

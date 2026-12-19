@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<!-- 场景：雨夜窗。起雾的玻璃，窗外是虚掉的城市灯光，玻璃上挂满小水珠，时不时有大水滴滑下来，划开一道清楚的水痕。
+     data-loop：循环周期（秒）；data-seed：换排布；data-drops：大水滴数量；data-beads：小水珠密度（1 为默认）；
+     data-lights：灯光多少（1 为默认）；data-warm：暖光比例 0–1。 -->
+<link rel="stylesheet" href="theme.css">
+<style>html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: #000; }</style>
+</head>
+<body>
+<main data-scene="rain-window" data-loop="24" data-seed="11" data-drops="16" data-beads="1" data-lights="1" data-warm="0.8"></main>
+<script type="module">
+import { scene, rng, noise1, canvas, blurred, grain, TAU, clamp, mod, rgbToken } from './vp-scene.js';
+
+let fog, clear, beads, vignette, grainC, drops, movers, mask, mx;
+
+scene({
+  setup({ W, H, D, loop, seed, unit: u }) {
+    const r = rng(seed);
+    const base = rgbToken('--bg-rgb', [9, 11, 15]);
+    const warm = Number(D.warm ?? 0.8);
+    const nLights = Math.round(46 * Number(D.lights || 1));
+
+    // 窗外的灯：一份清楚的（透过水痕看到的小光点），一份虚掉的（透过雾看到的大光斑）
+    const lights = Array.from({ length: nLights }, () => {
+      const y = H * (0.3 + Math.pow(r(), 0.7) * 0.75);
+      const pick = r();
+      const col = pick < warm * 0.7 ? [255, 168, 88] : pick < warm ? [255, 214, 170] : pick < warm + (1 - warm) * 0.85 ? [150, 186, 255] : [255, 84, 64];
+      return { x: r() * W, y, rad: (14 + Math.pow(r(), 2.6) * 100) * u, col, a: 0.14 + r() * 0.42 };
+    });
+    const sky = (x) => { const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, `rgb(${base.map((v) => v * 0.8)})`); g.addColorStop(0.65, `rgb(${base.map((v, i) => v + [10, 8, 6][i])})`); g.addColorStop(1, `rgb(${base.map((v, i) => v + [16, 12, 9][i])})`); x.fillStyle = g; x.fillRect(0, 0, W, H); };
+
+    const bokeh = canvas(W, H), bx = bokeh.getContext('2d');
+    sky(bx);
+    bx.globalCompositeOperation = 'lighter';
+    for (const l of lights) {
+      const g = bx.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.rad);
+      g.addColorStop(0, `rgb(${l.col.join(' ')} / ${l.a * 0.55})`); g.addColorStop(0.82, `rgb(${l.col.join(' ')} / ${l.a * 0.42})`); g.addColorStop(1, `rgb(${l.col.join(' ')} / 0)`);
+      bx.fillStyle = g; bx.beginPath(); bx.arc(l.x, l.y, l.rad, 0, TAU); bx.fill();
+    }
+    fog = blurred(bokeh, 26 * u);
+    const fx = fog.getContext('2d');
+    fx.fillStyle = 'rgb(176 188 204 / .055)'; fx.fillRect(0, 0, W, H); // 雾：整体发灰一点
+
+    const sharp = canvas(W, H), sx = sharp.getContext('2d');
+    sky(sx);
+    sx.globalCompositeOperation = 'lighter';
+    for (const l of lights) {
+      const rr = Math.max(2.5 * u, l.rad * 0.16);
+      const g = sx.createRadialGradient(l.x, l.y, 0, l.x, l.y, rr * 3);
+      g.addColorStop(0, `rgb(${l.col.join(' ')} / ${Math.min(1, l.a * 1.8)})`); g.addColorStop(0.3, `rgb(${l.col.join(' ')} / ${l.a * 0.6})`); g.addColorStop(1, `rgb(${l.col.join(' ')} / 0)`);
+      sx.fillStyle = g; sx.beginPath(); sx.arc(l.x, l.y, rr * 3, 0, TAU); sx.fill();
+    }
+    clear = blurred(sharp, 4 * u, 0.5);
+
+    // 小水珠：静止的，一次画好。颜色取自它上方的雾，靠近灯的水珠会带一点灯色
+    beads = canvas(W, H);
+    const qx = beads.getContext('2d');
+    const fogPx = fog.getContext('2d').getImageData(0, 0, W, H).data;
+    const at = (x, y) => { const i = (clamp(Math.round(y), 0, H - 1) * W + clamp(Math.round(x), 0, W - 1)) * 4; return [fogPx[i], fogPx[i + 1], fogPx[i + 2]]; };
+    const nBeads = Math.round(1100 * Number(D.beads || 1) * (W * H) / (1080 * 1920));
+    for (let i = 0; i < nBeads; i++) {
+      const x = r() * W, y = r() * H, rb = (0.9 + Math.pow(r(), 3.2) * 6) * u;
+      const c = at(x, y - rb * 6).map((v) => Math.min(255, v * 1.9 + 30));
+      qx.fillStyle = `rgb(${base.map((v) => v * 0.6).join(' ')} / .28)`;
+      qx.beginPath(); qx.ellipse(x, y, rb, rb * 1.06, 0, 0, TAU); qx.fill();
+      qx.strokeStyle = `rgb(${c.join(' ')} / .3)`; qx.lineWidth = Math.max(0.6, rb * 0.32);
+      qx.beginPath(); qx.arc(x, y, rb * 0.78, 0.15 * Math.PI, 0.85 * Math.PI); qx.stroke();
+      qx.fillStyle = `rgb(255 250 240 / ${0.25 + r() * 0.35})`;
+      qx.beginPath(); qx.arc(x - rb * 0.3, y - rb * 0.35, Math.max(0.5, rb * 0.22), 0, TAU); qx.fill();
+    }
+
+    // 大水滴：走走停停地往下滑，身后留一道清楚的水痕，水痕慢慢重新起雾
+    const nDrops = Number(D.drops || 16);
+    drops = Array.from({ length: nDrops }, (_, i) => {
+      const k = 1 + Math.floor(r() * 3);
+      return { x0: (0.04 + 0.92 * r()) * W, y0: (-0.05 + r() * 0.55) * H, rad: (4.5 + r() * 5.5) * u, P: loop / k, phase: r(), slide: 0.3 + r() * 0.35,
+        stops: 3 + Math.floor(r() * 4), wob: noise1(seed * 97 + i), speed: 0.35 + r() * 0.6,
+        rest: Array.from({ length: 7 }, () => ({ f: r(), dx: (r() - 0.5) * 4 * u, rr: (0.8 + r() * 1.8) * u })) };
+    });
+
+    // 窗外驶过的车灯（虚的），每一圈正好走整数趟，首尾相接
+    movers = Array.from({ length: 3 }, (_, i) => ({ y: H * (0.72 + r() * 0.22), rad: (60 + r() * 70) * u, n: 1 + i % 2, dir: r() < 0.5 ? -1 : 1, x0: r(), col: i === 2 ? [255, 90, 70] : [255, 222, 186], a: 0.1 + r() * 0.08 }));
+
+    vignette = canvas(W, H);
+    const vx = vignette.getContext('2d');
+    const vg = vx.createRadialGradient(W / 2, H * 0.46, Math.min(W, H) * 0.3, W / 2, H / 2, Math.hypot(W, H) * 0.6);
+    vg.addColorStop(0, 'rgb(0 0 0 / 0)'); vg.addColorStop(1, 'rgb(0 0 0 / .62)');
+    vx.fillStyle = vg; vx.fillRect(0, 0, W, H);
+    grainC = grain(W, H, seed + 5, 22);
+    mask = canvas(W, H); mx = mask.getContext('2d');
+  },
+
+  draw(ctx, t, { W, H, loop, unit: u }) {
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.drawImage(fog, 0, 0);
+    ctx.globalCompositeOperation = 'lighter';
+    for (const m of movers) {
+      const span = W + m.rad * 4;
+      const x = mod(m.x0 * span + m.dir * (t / loop) * m.n * span, span) - m.rad * 2;
+      const g = ctx.createRadialGradient(x, m.y, 0, x, m.y, m.rad);
+      g.addColorStop(0, `rgb(${m.col.join(' ')} / ${m.a})`); g.addColorStop(1, `rgb(${m.col.join(' ')} / 0)`);
+      ctx.fillStyle = g; ctx.fillRect(x - m.rad, m.y - m.rad, m.rad * 2, m.rad * 2);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(beads, 0, 0);
+
+    // 水痕：先在遮罩上画出所有水痕的形状（透明度 = 清楚的程度），再把“清楚的窗外”按遮罩贴上去
+    mx.globalCompositeOperation = 'source-over';
+    mx.clearRect(0, 0, W, H);
+    const heads = [];
+    for (const d of drops) {
+      const s = mod(t / d.P + d.phase, 1);
+      const q = clamp(s / d.slide);
+      const n = d.stops;
+      const f = q - Math.sin(TAU * n * q) / (TAU * n); // 走走停停：速度 1 - cos，停 n 次
+      const L = (H * 1.15 - d.y0) * d.speed;
+      const y = d.y0 + L * Math.pow(f, 1.15);
+      const xAt = (yy) => d.x0 + d.wob((yy - d.y0) / (70 * u)) * 5 * u;
+      const fade = s < d.slide ? 1 : 1 - (s - d.slide) / (1 - d.slide); // 滑完之后水痕慢慢被雾盖回去
+      if (s > 0 && fade > 0 && y > d.y0 + 2) {
+        const g = mx.createLinearGradient(0, d.y0, 0, y);
+        g.addColorStop(0, `rgb(255 255 255 / ${0.12 * fade})`); g.addColorStop(1, `rgb(255 255 255 / ${0.8 * fade})`);
+        mx.strokeStyle = g; mx.lineWidth = d.rad * 1.15; mx.lineCap = 'round';
+        mx.beginPath(); mx.moveTo(xAt(d.y0), d.y0);
+        for (let yy = d.y0; yy < y; yy += 14 * u) mx.lineTo(xAt(yy), yy);
+        mx.lineTo(xAt(y), y); mx.stroke();
+        for (const b of d.rest) { // 水痕里留下的细小水珠
+          const yy = d.y0 + (y - d.y0) * b.f;
+          if (yy < y - d.rad * 2) heads.push({ x: xAt(yy) + b.dx, y: yy, rad: b.rr, a: fade * 0.9 });
+        }
+      }
+      if (s < d.slide && y < H + d.rad * 2) heads.push({ x: xAt(y), y, rad: d.rad, a: 1, big: true });
+    }
+    mx.globalCompositeOperation = 'source-in';
+    mx.drawImage(clear, 0, 0);
+    ctx.drawImage(mask, 0, 0);
+
+    // 水滴本身：一个小透镜，里面是倒过来的窗外
+    for (const h of heads) {
+      const R = h.rad;
+      ctx.save();
+      ctx.globalAlpha = h.a;
+      ctx.beginPath(); ctx.ellipse(h.x, h.y, R, R * (h.big ? 1.18 : 1), 0, 0, TAU); ctx.clip();
+      ctx.translate(h.x, h.y); ctx.scale(-1, -1);
+      ctx.drawImage(clear, h.x - R * 5, h.y - R * 7, R * 10, R * 10, -R, -R * 1.1, R * 2, R * 2.2);
+      ctx.restore();
+      ctx.save(); ctx.globalAlpha = h.a;
+      ctx.strokeStyle = 'rgb(0 0 0 / .35)'; ctx.lineWidth = Math.max(0.8, R * 0.18);
+      ctx.beginPath(); ctx.ellipse(h.x, h.y, R * 0.94, R * (h.big ? 1.12 : 0.94), 0, 0, TAU); ctx.stroke();
+      ctx.fillStyle = 'rgb(255 250 240 / .55)';
+      ctx.beginPath(); ctx.arc(h.x - R * 0.32, h.y - R * 0.42, Math.max(0.6, R * 0.2), 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.drawImage(vignette, 0, 0);
+    const k = Math.floor(t * 12);
+    ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = 0.5;
+    ctx.drawImage(grainC, -(k * 37 % 61), -(k * 53 % 67), W + 70, H + 70);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  },
+});
+</script>
+</body>
+</html>

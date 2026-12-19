@@ -1,10 +1,11 @@
-# extras：这个 fork 自己加的东西 · v0.2
+# extras：这个 fork 自己加的东西 · v0.3
 
 这个文件夹放 fork 自己新增的 skill 和插件，不改上游 OpenFilm 的文件，所以合并上游时不会冲突。版本和每版改了什么见 [CHANGELOG.md](CHANGELOG.md)。
 
 | 名称 | 做什么 | 状态 |
 |---|---|---|
 | `skills/kb-explainer` | 横屏口播知识视频 | v0.2：设计系统、三套主题、34 个组件；本地 MLX Qwen3-TTS 配音 |
+| `skills/visual-poem` | 短版竖屏视觉诗（古诗逐笔书写、短句晕染） | v0.1：雨窗/雪夜/水墨三个循环场景，代码合成声音，无需配音 |
 | `skills/asset-collect` | 用 catbus 从视频平台收集素材进素材库 | v0.1：搜索、下载入库、来源记录 |
 | `providers/qwen-mlx` | 本地 MLX Qwen3-TTS 配音 provider（女声/男声） | v0.1：不走云端 API，Apple Silicon 本地合成 + 声纹防变声 |
 
@@ -48,6 +49,16 @@ ln -sf "$(pwd)/extras/providers/qwen-mlx/provider.mjs" ~/.openfilm/providers/qwe
 ```
 
 默认优先使用 `OPENFILM_QWEN_MLX_PYTHON`、`extras/providers/qwen-mlx/.venv/bin/python` 或 `~/projects/personal-podcast/.venv/bin/python`（需安装 `mlx-audio`、`numpy`、`soundfile`、`sherpa-onnx` 及系统 `ffmpeg`）。安装后在 Studio 设置 › Services 里把 Voice-over（TTS）选为 **Qwen3-TTS (MLX Local)** 即可，命令行也支持 `openfilm media get tts --via qwen-mlx --voice female|male`。
+
+## skills/visual-poem：短版视觉诗
+
+15–40 秒竖屏：古诗一笔一笔写在代码生成的场景上（雨夜窗、雪夜、水墨），或现代短句逐字晕染显出；写完盖一方印，其他句变淡，只留重点句。不配音、不用外部素材，雨声、风雪、笔声、琴声都由代码合成，零成本、零授权问题。
+
+```bash
+ln -s "$(pwd)/extras/skills/visual-poem" ~/Movies/OpenFilm/Skills/visual-poem   # 装进个人 Skills 文件夹
+```
+
+对 agent 说“用视觉诗做一条《春晓》”或“把这句话做成视觉诗：……”。三条样片的做法在 `skills/visual-poem/examples/`。
 
 ## skills/asset-collect：网络素材收集（catbus）
 

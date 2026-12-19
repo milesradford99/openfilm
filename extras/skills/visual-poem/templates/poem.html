@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<!-- 古诗：竖排，从右往左，一笔一笔写出来。改字直接改 .vp-line 里的文字，改完跑 scripts/strokes.mjs 补笔画数据。
+     data-look：glass（写在起雾的玻璃上）| ink（纸上墨迹）| plain
+     data-reveal：write（逐笔书写）| ink（晕染显字）
+     时间参数（秒，都可省）：data-start data-char-base data-per-stroke data-line-gap data-accent-slow data-seal-gap data-hold data-outro data-duration
+     data-accent 放在想让观众记住的那一句上：盖章后其他句变淡，只留它。 -->
+<link rel="stylesheet" href="vp.css">
+</head>
+<body>
+<main class="vp-poem" data-layout="vertical" data-look="glass" data-reveal="write" data-seed="7">
+  <div class="vp-body">
+    <div class="vp-head"><span class="vp-title">夜雨寄北</span><span class="vp-author">李商隐</span></div>
+    <p class="vp-line">君问归期未有期</p>
+    <p class="vp-line">巴山夜雨涨秋池</p>
+    <p class="vp-line" data-accent>何当共剪西窗烛</p>
+    <p class="vp-line">却话巴山夜雨时</p>
+    <div class="vp-tail"><span class="vp-seal rough">夜读</span></div>
+  </div>
+</main>
+<script type="module" src="vp.js"></script>
+</body>
+</html>

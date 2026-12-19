@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<!-- 现代短句：横排，左对齐，逐字晕染显出来。一行一个 .vp-line，按说话的停顿断行，每行不超过 9 个字。
+     落款（.vp-author）写作者或频道名；不需要印章就删掉 .vp-tail。 -->
+<link rel="stylesheet" href="vp.css">
+<style>
+  .vp-poem { --char: calc(var(--unit) * .086); --align: center; }
+  .vp-body { margin-top: -12vh; }
+</style>
+</head>
+<body>
+<main class="vp-poem" data-layout="horizontal" data-look="plain" data-reveal="ink" data-seed="3" data-ink-stagger="0.2" data-line-gap="0.9" data-hold="5">
+  <div class="vp-body">
+    <p class="vp-line">下了一整夜的雪，</p>
+    <p class="vp-line">没有一片</p>
+    <p class="vp-line" data-accent>落在同一个地方。</p>
+    <div class="vp-head"><span class="vp-author">— 夜读</span></div>
+  </div>
+</main>
+<script type="module" src="vp.js"></script>
+</body>
+</html>
